@@ -35,9 +35,9 @@ function renderCard(memo, { pinned = false } = {}) {
   const linksHtml = memo.links
     .map(
       (link) =>
-        `<a class="chip" href="${link.url}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
+        `<a class="chip" href="${escapeHtml(link.url)}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
           link.adapterId === 'github_pr' ? 'pr' : 'link'
-        }"/></svg>${link.identifier}</a>`
+        }"/></svg>${escapeHtml(link.identifier)}</a>`
     )
     .join('');
 
@@ -47,7 +47,7 @@ function renderCard(memo, { pinned = false } = {}) {
       <div class="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開</div>
     </div>
     <div class="meta">
-      <span class="status-pill ${memo.status}">${statusLabel(memo.status)}</span>
+      <span class="status-pill ${escapeHtml(memo.status)}">${statusLabel(memo.status)}</span>
     </div>
     <div class="content collapsed">${escapeHtml(memo.content)}</div>
     <div class="links">${linksHtml}</div>
