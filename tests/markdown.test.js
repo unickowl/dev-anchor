@@ -37,3 +37,18 @@ test('parseMarkdown handles multiple memos in one file, in order', () => {
 test('exportToMarkdown produces a memo-free file that parses to an empty array', () => {
   assert.deepEqual(parseMarkdown(exportToMarkdown([])), []);
 });
+
+test('round-trip preserves markdown content with literal horizontal rule lines', () => {
+  const memo = createMemo({
+    title: 'Test Memo with HR',
+    content: 'para one\n\n---\n\npara two',
+    status: 'done',
+    links: [],
+  });
+
+  const parsed = parseMarkdown(exportToMarkdown([memo]));
+
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].content, memo.content);
+  assert.equal(parsed[0].content, 'para one\n\n---\n\npara two', 'content should be exactly preserved including the literal HR');
+});

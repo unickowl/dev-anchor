@@ -23,20 +23,36 @@ export function exportToMarkdown(memos, exportedAt = new Date().toISOString()) {
 
 export function parseMarkdown(text) {
   const memos = [];
-  const sections = text
-    .split(/\n---\n/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 
-  for (const section of sections) {
-    if (!section.startsWith('##')) continue; // the file header block before the first "---"
+  if (!text.trim()) return memos;
+
+  // Find all ## heading lines using regex; each marks the start of a memo section
+  const headingRegex = /^## .+$/gm;
+  const headings = [];
+  let match;
+  while ((match = headingRegex.exec(text)) !== null) {
+    headings.push({ index: match.index, text: match[0] });
+  }
+
+  // If no headings found, return empty
+  if (headings.length === 0) return memos;
+
+  // For each heading, extract the section from that heading to the next heading (or EOF)
+  for (let i = 0; i < headings.length; i++) {
+    const startIdx = headings[i].index;
+    const endIdx = i < headings.length - 1 ? headings[i + 1].index : text.length;
+
+    const section = text.substring(startIdx, endIdx);
 
     const titleMatch = section.match(/^##\s+(.+)/);
     const metaMatch = section.match(/```meta\n([\s\S]*?)\n```/);
     if (!titleMatch || !metaMatch) continue;
 
     const meta = parseMetaBlock(metaMatch[1]);
-    const content = section.slice(metaMatch.index + metaMatch[0].length).trim();
+    let content = section.slice(metaMatch.index + metaMatch[0].length).trim();
+
+    // Strip trailing separator run (only the --- that sits at the very end of this section)
+    content = content.replace(/\n+---\s*$/, '').trim();
 
     memos.push({
       id: meta.id,
