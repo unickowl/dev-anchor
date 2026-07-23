@@ -1564,7 +1564,7 @@ Create `src/sidepanel/sidepanel.html`:
   <div id="panel">
     <div class="toolbar">
       <div class="brand">
-        <div class="mark"><svg class="icon icon-sm"><use href="#i-anchor"/></svg></div>
+        <div class="mark"><svg class="icon icon-md"><use href="#i-anchor"/></svg></div>
         <div class="name">DevAnchor</div>
       </div>
       <div class="search">
@@ -1638,9 +1638,9 @@ function renderCard(memo, { pinned = false } = {}) {
   const linksHtml = memo.links
     .map(
       (link) =>
-        `<a class="chip" href="${link.url}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
+        `<a class="chip" href="${escapeAttr(link.url)}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
           link.adapterId === 'github_pr' ? 'pr' : 'link'
-        }"/></svg>${link.identifier}</a>`
+        }"/></svg>${escapeHtml(link.identifier)}</a>`
     )
     .join('');
 
@@ -1650,7 +1650,7 @@ function renderCard(memo, { pinned = false } = {}) {
       <div class="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開</div>
     </div>
     <div class="meta">
-      <span class="status-pill ${memo.status}">${statusLabel(memo.status)}</span>
+      <span class="status-pill ${escapeAttr(memo.status)}">${statusLabel(memo.status)}</span>
     </div>
     <div class="content collapsed">${escapeHtml(memo.content)}</div>
     <div class="links">${linksHtml}</div>
@@ -1662,6 +1662,10 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/"/g, '&quot;');
 }
 
 async function refresh() {
@@ -1787,9 +1791,9 @@ function renderCard(memo, { pinned = false } = {}) {
   const linksHtml = memo.links
     .map(
       (link) =>
-        `<a class="chip" href="${link.url}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
+        `<a class="chip" href="${escapeAttr(link.url)}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
           link.adapterId === 'github_pr' ? 'pr' : 'link'
-        }"/></svg>${link.identifier}</a>`
+        }"/></svg>${escapeHtml(link.identifier)}</a>`
     )
     .join('');
 
@@ -1864,6 +1868,10 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/"/g, '&quot;');
 }
 
 async function refresh() {
