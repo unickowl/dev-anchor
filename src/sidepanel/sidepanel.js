@@ -211,7 +211,11 @@ function renderCard(memo, { pinned = false } = {}) {
     const updated = updateMemo(currentMemo(), { status: statusEl.value });
     allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
     await store.upsert(updated);
-    render();
+    // Deliberately no render() here: re-sorting immediately would jump the
+    // card to a different spot the instant you change its status, which is
+    // disorienting mid-interaction. The new status/order takes effect the
+    // next time something else naturally re-renders the list (search,
+    // status filter, tab switch, etc.).
   });
 
   toggleEl.addEventListener('click', () => {
