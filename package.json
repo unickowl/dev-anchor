@@ -1,0 +1,11 @@
+{
+  "name": "dev-anchor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "DevAnchor",
+  "version": "0.1.0",
+  "description": "Auto-highlighting dev memo linked to GitHub PRs and OmniBPM tickets.",
+  "permissions": ["storage", "sidePanel", "tabs", "webNavigation"],
+  "host_permissions": [
+    "https://github.com/*/*/pull/*",
+    "https://omnibpm.owlting.com/static/index.html*"
+  ],
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*/*/pull/*"],
+      "js": ["src/content/content-badge.js"],
+      "css": ["src/content/content-badge.css"]
+    },
+    {
+      "matches": ["https://omnibpm.owlting.com/static/index.html*"],
+      "js": ["src/content/content-badge.js"],
+      "css": ["src/content/content-badge.css"]
+    }
+  ],
+  "action": {
+    "default_title": "DevAnchor"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
