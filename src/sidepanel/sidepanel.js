@@ -7,8 +7,22 @@ import { createMemo, updateMemo, STATUSES } from '../shared/memo.js';
 import { matchUrl } from '../shared/adapters.js';
 import { exportToMarkdown, parseMarkdown } from '../shared/markdown.js';
 import { diffImport } from '../shared/import-merge.js';
+import { t, STATUS_LABEL_KEYS } from './strings.js';
 
 document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
+
+// Theme: initial value is set synchronously in a <head> script (to avoid a
+// flash of the wrong theme); this keeps it in sync if the OS theme changes
+// while the panel is open.
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  document.documentElement.dataset.theme = e.matches ? 'dark' : 'light';
+});
+
+// Locale: translate every static label once at boot. Dynamic content
+// generated later (renderCard, dialogs) calls t() directly.
+document.querySelectorAll('[data-i18n]').forEach((el) => {
+  el.textContent = t(el.dataset.i18n);
+});
 
 const store = createMemoStore();
 const listEl = document.getElementById('memo-list');
@@ -19,9 +33,19 @@ const statusFilterEl = document.getElementById('status-filter');
 const addBtn = document.getElementById('add-btn');
 const quickAddBtn = document.getElementById('quick-add-btn');
 
+searchInput.placeholder = t('searchPlaceholder');
+
 let allMemos = [];
 let pinnedIds = [];
 let currentStatusFilter = 'all';
+let isEditingLocally = false;
+
+document.addEventListener('focusin', (e) => {
+  if (e.target.matches('.title, .content')) isEditingLocally = true;
+});
+document.addEventListener('focusout', (e) => {
+  if (e.target.matches('.title, .content')) isEditingLocally = false;
+});
 
 statusFilterEl.addEventListener('click', (event) => {
   const seg = event.target.closest('.seg');
@@ -51,7 +75,7 @@ function getDebouncedSaver(memoId) {
 }
 
 function statusOptionsHtml(current) {
-  return STATUSES.map((s) => `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`).join('');
+  return STATUSES.map((s) => `<option value="${s}" ${s === current ? 'selected' : ''}>${t(STATUS_LABEL_KEYS[s])}</option>`).join('');
 }
 
 function renderCard(memo, { pinned = false } = {}) {
@@ -71,20 +95,24 @@ function renderCard(memo, { pinned = false } = {}) {
   card.innerHTML = `
     <div class="card-top">
       <div class="title" contenteditable="true">${escapeHtml(memo.title)}</div>
-      <div class="toggle" data-action="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開</div>
+      <div class="card-actions">
+        <div class="toggle" data-action="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>${t('expand')}</div>
+        <div class="delete-btn" data-action="delete" title="${escapeAttr(t('deleteTitle'))}"><svg class="icon icon-2xs"><use href="#i-trash"/></svg></div>
+      </div>
     </div>
     <div class="meta">
       <select class="status-select">${statusOptionsHtml(memo.status)}</select>
-      <span class="saved-indicator" style="opacity:0;font-size:10px;color:var(--status-done-text);">已自動儲存</span>
+      <span class="saved-indicator" style="opacity:0;font-size:10px;color:var(--status-done-text);">${t('savedIndicator')}</span>
     </div>
     <div class="content collapsed" contenteditable="true">${escapeHtml(memo.content)}</div>
-    <div class="links">${linksHtml}<span class="chip add" data-action="add-link"><svg class="icon icon-2xs"><use href="#i-plus"/></svg>加連結</span></div>
+    <div class="links">${linksHtml}<span class="chip add" data-action="add-link"><svg class="icon icon-2xs"><use href="#i-plus"/></svg>${t('addLink')}</span></div>
   `;
 
   const titleEl = card.querySelector('.title');
   const contentEl = card.querySelector('.content');
   const statusEl = card.querySelector('.status-select');
   const toggleEl = card.querySelector('.toggle');
+  const deleteEl = card.querySelector('[data-action="delete"]');
 
   function currentMemo() {
     return allMemos.find((m) => m.id === memo.id);
@@ -112,16 +140,24 @@ function renderCard(memo, { pinned = false } = {}) {
   toggleEl.addEventListener('click', () => {
     contentEl.classList.toggle('collapsed');
     toggleEl.innerHTML = contentEl.classList.contains('collapsed')
-      ? '<svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開'
-      : '<svg class="icon icon-2xs"><use href="#i-chevron-up"/></svg>收合';
+      ? `<svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>${t('expand')}`
+      : `<svg class="icon icon-2xs"><use href="#i-chevron-up"/></svg>${t('collapse')}`;
+  });
+
+  deleteEl.addEventListener('click', async () => {
+    if (!window.confirm(t('deleteConfirm'))) return;
+    await store.remove(memo.id);
+    allMemos = allMemos.filter((m) => m.id !== memo.id);
+    debouncedSavers.delete(memo.id);
+    render();
   });
 
   card.querySelector('[data-action="add-link"]').addEventListener('click', async () => {
-    const url = window.prompt('貼上 PR 或 OmniBPM 連結：');
+    const url = window.prompt(t('promptLink'));
     if (!url) return;
     const detected = matchUrl(url);
     if (!detected) {
-      window.alert('無法辨識這個網址對應的類型。');
+      window.alert(t('unrecognizedLink'));
       return;
     }
     const updated = updateMemo(currentMemo(), {
@@ -156,7 +192,7 @@ function render() {
   if (pinnedMemos.length > 0) {
     const label = document.createElement('div');
     label.className = 'section-label';
-    label.innerHTML = '<svg class="icon icon-2xs"><use href="#i-anchor"/></svg>此頁面相關';
+    label.innerHTML = `<svg class="icon icon-2xs"><use href="#i-anchor"/></svg>${t('pinnedLabel')}`;
     pinnedEl.appendChild(label);
     for (const memo of pinnedMemos) pinnedEl.appendChild(renderCard(memo, { pinned: true }));
   }
@@ -168,23 +204,44 @@ function render() {
   emptyEl.style.display = allMemos.length === 0 ? 'block' : 'none';
 }
 
+function highlightCard(memoId) {
+  const card = document.querySelector(`.card[data-id="${memoId}"]`);
+  if (card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash');
+    setTimeout(() => card.classList.remove('flash'), 1200);
+  }
+}
+
 async function refreshPinnedForActiveTab() {
   const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB' });
   pinnedIds = state?.memoIds ?? [];
   return state;
 }
 
+// Creates a memo pre-attached to `link`, unless one already exists — in that
+// case the existing memo is highlighted instead of creating a duplicate.
+// Always re-renders exactly once; callers should not render() again after.
 async function applyQuickAddLink(link) {
+  const existing = allMemos.find((m) => m.links.some((l) => l.adapterId === link.adapterId && l.identifier === link.identifier));
+  if (existing) {
+    render();
+    highlightCard(existing.id);
+    return;
+  }
   const memo = buildQuickAddMemo(link);
   allMemos = [memo, ...allMemos];
   await store.upsert(memo);
+  render();
 }
 
 async function consumePendingQuickAdd() {
   const link = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD' });
   if (link) {
     await applyQuickAddLink(link);
+    return true;
   }
+  return false;
 }
 
 chrome.runtime.onMessage.addListener((message) => {
@@ -192,10 +249,20 @@ chrome.runtime.onMessage.addListener((message) => {
     chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(async ([activeTab]) => {
       if (activeTab && activeTab.id === message.tabId) {
         await applyQuickAddLink(message.link);
-        render();
       }
     });
   }
+});
+
+// Cross-tab/window sync: if a memo is created/edited/deleted from another
+// window's side panel, chrome.storage.onChanged fires here too (it's a
+// native, push-based event — no polling), so pick up the change and
+// re-render. Skipped while the user has an active title/content edit in
+// this panel, so a remote change never yanks focus/cursor mid-typing.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local') return;
+  if (isEditingLocally) return;
+  refresh();
 });
 
 addBtn.addEventListener('click', async () => {
@@ -207,15 +274,15 @@ addBtn.addEventListener('click', async () => {
 
 quickAddBtn.addEventListener('click', async () => {
   const state = await refreshPinnedForActiveTab();
-  let memo;
   if (state?.recognized && state.adapterId) {
-    memo = buildQuickAddMemo({ adapterId: state.adapterId, identifier: state.identifier, url: (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url });
+    const url = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url;
+    await applyQuickAddLink({ adapterId: state.adapterId, identifier: state.identifier, url });
   } else {
-    memo = createMemo();
+    const memo = createMemo();
+    allMemos = [memo, ...allMemos];
+    await store.upsert(memo);
+    render();
   }
-  allMemos = [memo, ...allMemos];
-  await store.upsert(memo);
-  render();
 });
 
 searchInput.addEventListener('input', render);
@@ -273,10 +340,10 @@ importFileInput.addEventListener('change', async () => {
   const text = await file.text();
   const imported = parseMarkdown(text);
   pendingImportDiff = diffImport(allMemos, imported);
-  importDesc.textContent = `${file.name} · 讀取到 ${imported.length} 筆記錄`;
-  countInsert.textContent = `${pendingImportDiff.toInsert.length} 筆`;
-  countUpdate.textContent = `${pendingImportDiff.toUpdate.length} 筆`;
-  countSkip.textContent = `${pendingImportDiff.toSkip.length} 筆`;
+  importDesc.textContent = t('importDesc', file.name, imported.length);
+  countInsert.textContent = t('countSuffix', pendingImportDiff.toInsert.length);
+  countUpdate.textContent = t('countSuffix', pendingImportDiff.toUpdate.length);
+  countSkip.textContent = t('countSuffix', pendingImportDiff.toSkip.length);
   importDialog.style.display = 'flex';
   importFileInput.value = '';
 });
@@ -298,5 +365,5 @@ importConfirm.addEventListener('click', async () => {
 
 await refresh();
 await refreshPinnedForActiveTab();
-await consumePendingQuickAdd();
-render();
+const handledPendingQuickAdd = await consumePendingQuickAdd();
+if (!handledPendingQuickAdd) render();

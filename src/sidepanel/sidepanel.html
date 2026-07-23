@@ -1,8 +1,11 @@
 <!doctype html>
-<html data-theme="dark">
+<html>
 <head>
   <meta charset="utf-8" />
   <title>DevAnchor</title>
+  <script>
+    document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  </script>
   <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
@@ -18,8 +21,8 @@
       <div class="menu-wrap">
         <div class="menu-btn" id="menu-btn"><svg class="icon icon-sm"><use href="#i-dots"/></svg></div>
         <div class="dropdown" id="dropdown" style="display:none">
-          <div class="item" id="export-item"><svg class="icon icon-xs"><use href="#i-download"/></svg>匯出成 Markdown</div>
-          <div class="item" id="import-item"><svg class="icon icon-xs"><use href="#i-upload"/></svg>從檔案匯入</div>
+          <div class="item" id="export-item"><svg class="icon icon-xs"><use href="#i-download"/></svg><span data-i18n="exportItem">匯出成 Markdown</span></div>
+          <div class="item" id="import-item"><svg class="icon icon-xs"><use href="#i-upload"/></svg><span data-i18n="importItem">從檔案匯入</span></div>
         </div>
       </div>
 
@@ -28,40 +31,40 @@
         <input id="search-input" placeholder="搜尋標題、內容、PR、單號…" />
       </div>
       <div class="segment" id="status-filter">
-        <div class="seg active" data-status="all">全部</div>
-        <div class="seg" data-status="todo">todo</div>
-        <div class="seg" data-status="in_progress">進行中</div>
-        <div class="seg" data-status="pending">待處理</div>
-        <div class="seg" data-status="done">已完成</div>
-        <div class="seg" data-status="archived">已封存</div>
+        <div class="seg active" data-status="all"><span data-i18n="filterAll">全部</span></div>
+        <div class="seg" data-status="todo"><span data-i18n="filterTodo">Todo</span></div>
+        <div class="seg" data-status="in_progress"><span data-i18n="filterInProgress">進行中</span></div>
+        <div class="seg" data-status="pending"><span data-i18n="filterPending">待處理</span></div>
+        <div class="seg" data-status="done"><span data-i18n="filterDone">已完成</span></div>
+        <div class="seg" data-status="archived"><span data-i18n="filterArchived">已封存</span></div>
       </div>
     </div>
 
     <div class="actions">
-      <div class="btn" id="add-btn"><svg class="icon icon-sm"><use href="#i-plus"/></svg>新增</div>
-      <div class="btn primary" id="quick-add-btn"><svg class="icon icon-sm"><use href="#i-zap"/></svg>從目前頁面建立</div>
+      <div class="btn" id="add-btn"><svg class="icon icon-sm"><use href="#i-plus"/></svg><span data-i18n="addBtn">新增</span></div>
+      <div class="btn primary" id="quick-add-btn"><svg class="icon icon-sm"><use href="#i-zap"/></svg><span data-i18n="quickAddBtn">從目前頁面建立</span></div>
     </div>
 
     <div id="pinned-section"></div>
 
-    <div class="section-label"><svg class="icon icon-2xs"><use href="#i-anchor"/></svg>全部備忘錄</div>
+    <div class="section-label"><svg class="icon icon-2xs"><use href="#i-anchor"/></svg><span data-i18n="allMemosLabel">全部備忘錄</span></div>
     <div id="memo-list"></div>
-    <div id="empty-state" style="display:none">還沒有任何備忘錄</div>
+    <div id="empty-state" style="display:none" data-i18n="emptyState">還沒有任何備忘錄</div>
   </div>
 
   <input type="file" id="import-file-input" accept=".md" style="display:none" />
   <div id="import-dialog" class="dialog" style="display:none">
     <div class="dialog-inner">
-      <h3>匯入預覽</h3>
+      <h3 data-i18n="importDialogTitle">匯入預覽</h3>
       <p class="dialog-desc" id="import-desc"></p>
       <div class="summary">
-        <div class="row"><span>新增</span><span id="count-insert" class="v new"></span></div>
-        <div class="row"><span>更新(較新版本覆蓋)</span><span id="count-update" class="v updated"></span></div>
-        <div class="row"><span>相同,略過</span><span id="count-skip" class="v"></span></div>
+        <div class="row"><span data-i18n="summaryNew">新增</span><span id="count-insert" class="v new"></span></div>
+        <div class="row"><span data-i18n="summaryUpdated">更新(較新版本覆蓋)</span><span id="count-update" class="v updated"></span></div>
+        <div class="row"><span data-i18n="summarySkip">相同,略過</span><span id="count-skip" class="v"></span></div>
       </div>
       <div class="btnrow">
-        <div class="btn" id="import-cancel">取消</div>
-        <div class="btn primary" id="import-confirm">確認匯入</div>
+        <div class="btn" id="import-cancel" data-i18n="cancel">取消</div>
+        <div class="btn primary" id="import-confirm" data-i18n="confirmImport">確認匯入</div>
       </div>
     </div>
   </div>

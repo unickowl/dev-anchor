@@ -36,7 +36,16 @@ body {
 .card.pinned { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-tint), var(--bg-elevated) 60%); }
 .card-top { display: flex; justify-content: space-between; gap: 8px; }
 .card .title { font-size: 13.5px; font-weight: 640; outline: none; }
+.card-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .card .toggle { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-faint); cursor: pointer; white-space: nowrap; }
+.card .delete-btn { display: flex; align-items: center; color: var(--text-faint); cursor: pointer; }
+.card .delete-btn:hover { color: #e5484d; }
+
+@keyframes devanchor-flash {
+  0%, 100% { box-shadow: none; border-color: var(--border-subtle); }
+  30% { box-shadow: 0 0 0 3px var(--accent-glow); border-color: var(--accent); }
+}
+.card.flash { animation: devanchor-flash 1.1s ease; }
 .card .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; padding: 3px 9px 3px 8px; border-radius: var(--r-pill); font-weight: 600; border: none; }
 .status-pill.todo { background: var(--status-todo-tint); color: var(--status-todo-text); }
@@ -45,7 +54,7 @@ body {
 .status-pill.done { background: var(--status-done-tint); color: var(--status-done-text); }
 .status-pill.archived { background: var(--bg-elevated-2); color: var(--text-faint); }
 .card .content { font-size: 12px; line-height: 1.6; color: var(--text-muted); outline: none; }
-.card .content.collapsed { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.card .content.collapsed { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card .links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); color: var(--text-muted); text-decoration: none; cursor: pointer; }
 .chip.add { border-style: dashed; color: var(--text-faint); background: none; }

@@ -4,6 +4,13 @@
   const ICON_PLUS =
     '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
+  const LOCALE = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
+  const STRINGS = {
+    'zh-TW': { matchLabel: (n) => `${n} 筆備忘錄`, createLabel: '建立備忘錄' },
+    en: { matchLabel: (n) => `${n} memo${n === 1 ? '' : 's'}`, createLabel: 'Create memo' },
+  };
+  const S = STRINGS[LOCALE];
+
   let badgeEl = null;
 
   function ensureBadge() {
@@ -24,13 +31,13 @@
     el.style.display = 'flex';
     if (state.memoIds.length > 0) {
       el.className = 'devanchor-badge devanchor-badge-match';
-      el.innerHTML = `${ICON_ANCHOR}<span>${state.memoIds.length} 筆備忘錄</span>`;
+      el.innerHTML = `${ICON_ANCHOR}<span>${S.matchLabel(state.memoIds.length)}</span>`;
       el.onclick = () => {
         chrome.runtime.sendMessage({ type: 'DEVANCHOR_OPEN_PANEL' });
       };
     } else {
       el.className = 'devanchor-badge devanchor-badge-create';
-      el.innerHTML = `${ICON_PLUS}<span>建立備忘錄</span>`;
+      el.innerHTML = `${ICON_PLUS}<span>${S.createLabel}</span>`;
       el.onclick = () => {
         chrome.runtime.sendMessage({
           type: 'DEVANCHOR_REQUEST_QUICK_ADD',
