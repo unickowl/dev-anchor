@@ -323,6 +323,14 @@ async function applyQuickAddLink(link) {
   }
   const memo = { ...buildQuickAddMemo(link), title: nextUntitledTitle() };
   allMemos = [memo, ...allMemos];
+  // Every caller of applyQuickAddLink only ever passes a link that's already
+  // been confirmed to match the CURRENT active tab (that's the whole point
+  // of quick-add), but pinnedIds was fetched before this memo existed —
+  // waiting for a fresh background round-trip to notice it would leave the
+  // brand-new memo sitting in the general list instead of "此頁面相關" until
+  // some unrelated event (tab switch, etc.) happened to refresh it. Add it
+  // to pinnedIds directly instead of re-querying.
+  pinnedIds = [...pinnedIds, memo.id];
   await store.upsert(memo);
   render();
 }
