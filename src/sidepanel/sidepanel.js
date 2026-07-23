@@ -9,14 +9,19 @@ import { exportToMarkdown, parseMarkdown } from '../shared/markdown.js';
 import { diffImport } from '../shared/import-merge.js';
 import { t, STATUS_LABEL_KEYS } from './strings.js';
 
-document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
+// Theme: extension pages can't run inline <script> blocks (the default MV3
+// CSP for extension_pages is script-src 'self', with no way to relax it),
+// so the initial theme has to be set here rather than in a <head> script —
+// this file is loaded via <script type="module" src="...">, which IS
+// allowed. Also keeps it in sync if the OS theme changes while open.
+function applyPreferredTheme(mql) {
+  document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
+}
+const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+applyPreferredTheme(darkSchemeQuery);
+darkSchemeQuery.addEventListener('change', applyPreferredTheme);
 
-// Theme: initial value is set synchronously in a <head> script (to avoid a
-// flash of the wrong theme); this keeps it in sync if the OS theme changes
-// while the panel is open.
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-  document.documentElement.dataset.theme = e.matches ? 'dark' : 'light';
-});
+document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
 
 // Locale: translate every static label once at boot. Dynamic content
 // generated later (renderCard, dialogs) calls t() directly.
