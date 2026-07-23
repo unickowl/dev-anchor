@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>DevAnchor</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body data-theme="dark">
+  <svg width="0" height="0" style="position:absolute"><defs id="icon-defs"></defs></svg>
+
+  <div id="panel">
+    <div class="toolbar">
+      <div class="brand">
+        <div class="mark"><svg class="icon icon-sm"><use href="#i-anchor"/></svg></div>
+        <div class="name">DevAnchor</div>
+      </div>
+      <div class="search">
+        <svg class="icon icon-sm"><use href="#i-search"/></svg>
+        <input id="search-input" placeholder="搜尋標題、內容、PR、單號…" />
+      </div>
+      <div class="segment" id="status-filter">
+        <div class="seg active" data-status="all">全部</div>
+        <div class="seg" data-status="todo">todo</div>
+        <div class="seg" data-status="in_progress">進行中</div>
+        <div class="seg" data-status="pending">待處理</div>
+        <div class="seg" data-status="done">已完成</div>
+        <div class="seg" data-status="archived">已封存</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="btn" id="add-btn"><svg class="icon icon-sm"><use href="#i-plus"/></svg>新增</div>
+      <div class="btn primary" id="quick-add-btn"><svg class="icon icon-sm"><use href="#i-zap"/></svg>從目前頁面建立</div>
+    </div>
+
+    <div id="pinned-section"></div>
+
+    <div class="section-label"><svg class="icon icon-2xs"><use href="#i-anchor"/></svg>全部備忘錄</div>
+    <div id="memo-list"></div>
+    <div id="empty-state" style="display:none">還沒有任何備忘錄</div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

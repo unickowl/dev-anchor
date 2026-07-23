@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg-canvas);
+  color: var(--text-strong);
+}
+.icon { stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.icon-2xs { width: var(--i-2xs); height: var(--i-2xs); }
+.icon-xs { width: var(--i-xs); height: var(--i-xs); }
+.icon-sm { width: var(--i-sm); height: var(--i-sm); }
+.icon-md { width: var(--i-md); height: var(--i-md); }
+
+#panel { background: var(--bg-panel-grad); min-height: 100vh; }
+
+.toolbar { position: sticky; top: 0; padding: 14px 16px 10px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); z-index: 1; }
+.brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.brand .mark { width: 24px; height: 24px; border-radius: 6px; background: linear-gradient(135deg, var(--accent-2), var(--accent)); display: flex; align-items: center; justify-content: center; }
+.brand .mark .icon { stroke: #241a05; }
+.brand .name { font-size: 13px; font-weight: 650; }
+
+.search { display: flex; align-items: center; gap: 8px; background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 8px 12px; color: var(--text-faint); }
+.search input { background: none; border: none; outline: none; color: var(--text-strong); font-size: 12.5px; flex: 1; font-family: var(--font); }
+
+.segment { display: flex; gap: 4px; margin-top: 10px; background: var(--bg-elevated-2); padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--border-subtle); overflow-x: auto; }
+.segment .seg { flex: 1; text-align: center; font-size: 10.5px; padding: 5px 8px; border-radius: var(--r-pill); color: var(--text-faint); cursor: pointer; white-space: nowrap; }
+.segment .seg.active { background: var(--bg-elevated); color: var(--text-strong); box-shadow: var(--shadow-1); }
+
+.actions { display: flex; gap: 8px; padding: 10px 16px 4px; }
+.btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-strong); cursor: pointer; }
+.btn.primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #241a05; border-color: transparent; }
+
+.section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); padding: 14px 16px 8px; display: flex; align-items: center; gap: 5px; }
+
+.card { margin: 0 16px 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 12px 14px; }
+.card.pinned { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-tint), var(--bg-elevated) 60%); }
+.card-top { display: flex; justify-content: space-between; gap: 8px; }
+.card .title { font-size: 13.5px; font-weight: 640; outline: none; }
+.card .toggle { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-faint); cursor: pointer; white-space: nowrap; }
+.card .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; padding: 3px 9px 3px 8px; border-radius: var(--r-pill); font-weight: 600; border: none; }
+.status-pill.todo { background: var(--status-todo-tint); color: var(--status-todo-text); }
+.status-pill.in_progress { background: var(--status-progress-tint); color: var(--status-progress-text); }
+.status-pill.pending { background: var(--status-pending-tint); color: var(--status-pending-text); }
+.status-pill.done { background: var(--status-done-tint); color: var(--status-done-text); }
+.status-pill.archived { background: var(--bg-elevated-2); color: var(--text-faint); }
+.card .content { font-size: 12px; line-height: 1.6; color: var(--text-muted); outline: none; }
+.card .content.collapsed { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.card .links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); color: var(--text-muted); text-decoration: none; cursor: pointer; }
+.chip.add { border-style: dashed; color: var(--text-faint); background: none; }
+
+#empty-state { padding: 24px 16px; color: var(--text-faint); font-size: 12px; text-align: center; }

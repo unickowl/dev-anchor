@@ -1,0 +1,71 @@
+:root {
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-pill: 999px;
+  --i-2xs: 10px;
+  --i-xs: 12px;
+  --i-sm: 14px;
+  --i-md: 16px;
+}
+
+:root[data-theme='dark'] {
+  --bg-canvas: #05070a;
+  --bg-panel-grad: radial-gradient(120% 140% at 100% 0%, #1a212c 0%, #10151c 60%);
+  --bg-elevated: #161c25;
+  --bg-elevated-2: #1c232e;
+  --border-subtle: #2a3340;
+  --border-strong: #3d4856;
+  --text-strong: #eef1f4;
+  --text-muted: #b7c1cc;
+  --text-faint: #6b7887;
+  --accent: #e8a83c;
+  --accent-2: #f4c565;
+  --accent-glow: rgba(232, 168, 60, 0.28);
+  --accent-tint: rgba(232, 168, 60, 0.08);
+  --status-progress: #e8a83c;
+  --status-progress-tint: rgba(232, 168, 60, 0.14);
+  --status-progress-text: #f4c565;
+  --status-pending: #5b9df0;
+  --status-pending-tint: rgba(91, 157, 240, 0.14);
+  --status-pending-text: #8bb9f5;
+  --status-todo: #7a8794;
+  --status-todo-tint: rgba(122, 135, 148, 0.14);
+  --status-todo-text: #c7cfd7;
+  --status-done: #3ecf8e;
+  --status-done-tint: rgba(62, 207, 142, 0.14);
+  --status-done-text: #7de3b5;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='light'] {
+  --bg-canvas: #eef1f0;
+  --bg-panel-grad: radial-gradient(120% 140% at 100% 0%, #fff 0%, #fdfaf4 60%);
+  --bg-elevated: #ffffff;
+  --bg-elevated-2: #f7f3ec;
+  --border-subtle: #e7e0d2;
+  --border-strong: #d8cfba;
+  --text-strong: #221c12;
+  --text-muted: #5c5548;
+  --text-faint: #948c7a;
+  --accent: #b5790f;
+  --accent-2: #d99a1f;
+  --accent-glow: rgba(181, 121, 15, 0.22);
+  --accent-tint: rgba(181, 121, 15, 0.08);
+  --status-progress: #b5790f;
+  --status-progress-tint: rgba(181, 121, 15, 0.12);
+  --status-progress-text: #8a5c0b;
+  --status-pending: #2f6fd6;
+  --status-pending-tint: rgba(47, 111, 214, 0.1);
+  --status-pending-text: #2a5cad;
+  --status-todo: #7a8794;
+  --status-todo-tint: rgba(122, 135, 148, 0.12);
+  --status-todo-text: #5c6773;
+  --status-done: #17945f;
+  --status-done-tint: rgba(23, 148, 95, 0.1);
+  --status-done-text: #137a4e;
+  --shadow-1: 0 1px 2px rgba(30, 25, 10, 0.08);
+  --shadow-2: 0 16px 32px -12px rgba(60, 45, 10, 0.18);
+}
