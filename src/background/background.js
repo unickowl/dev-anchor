@@ -27,6 +27,10 @@ async function notifyTab(tabId, url) {
 // Rebuild index on every service worker (re)start to ensure it's never stale
 rebuildIndex();
 
+// Clicking the toolbar action icon opens the side panel directly, instead of
+// requiring the user to go through the puzzle-piece extension menu.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+
 chrome.runtime.onInstalled.addListener(rebuildIndex);
 chrome.runtime.onStartup.addListener(rebuildIndex);
 chrome.storage.onChanged.addListener(rebuildIndex);
