@@ -163,10 +163,13 @@ function renderCard(memo, { pinned = false } = {}) {
 
   const linksHtml = memo.links
     .map(
-      (link) =>
-        `<a class="chip" href="${escapeAttr(link.url)}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
+      (link, index) =>
+        `<span class="chip">
+          <a class="chip-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener"><svg class="icon icon-2xs"><use href="#i-${
           link.adapterId === 'github_pr' ? 'pr' : 'link'
-        }"/></svg>${escapeHtml(link.identifier)}</a>`
+        }"/></svg>${escapeHtml(link.identifier)}</a>
+          <span class="chip-remove" data-action="remove-link" data-index="${index}" title="${escapeAttr(t('removeLink'))}"><svg class="icon icon-2xs"><use href="#i-x"/></svg></span>
+        </span>`
     )
     .join('');
 
@@ -262,6 +265,26 @@ function renderCard(memo, { pinned = false } = {}) {
     }
     await store.upsert(updated);
     render();
+  });
+
+  card.querySelectorAll('[data-action="remove-link"]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      const index = parseInt(el.dataset.index, 10);
+      const updated = updateMemo(currentMemo(), {
+        links: currentMemo().links.filter((_, i) => i !== index),
+      });
+      allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+      // Symmetric with the pinning fix above: if the removed link was the
+      // reason this memo matched the current tab, it shouldn't stay pinned.
+      const stillMatchesCurrentTab =
+        currentTabState?.recognized &&
+        updated.links.some((l) => l.adapterId === currentTabState.adapterId && l.identifier === currentTabState.identifier);
+      if (!stillMatchesCurrentTab && pinnedIds.includes(updated.id)) {
+        pinnedIds = pinnedIds.filter((id) => id !== updated.id);
+      }
+      await store.upsert(updated);
+      render();
+    });
   });
 
   return card;
