@@ -88,3 +88,46 @@ test('concurrent upserts on different memos do not lose updates (race condition 
   assert.equal(resultA.title, 'Updated A', 'MemoA title should be updated');
   assert.equal(resultB.content, 'Updated B', 'MemoB content should be updated');
 });
+
+test('mutation chain does not become poisoned after a single failure', async () => {
+  // Create a fake backend that fails on first set, succeeds on second
+  let setCallCount = 0;
+  let data = {};
+  const failingBackend = {
+    async get(key) {
+      await Promise.resolve();
+      // Return current state
+      return { [key]: data[key] ? [...data[key]] : undefined };
+    },
+    async set(patch) {
+      await Promise.resolve();
+      setCallCount++;
+      if (setCallCount === 1) {
+        // Fail on first set call
+        throw new Error('Transient backend failure on first set');
+      }
+      // Succeed on subsequent calls
+      data = { ...data, ...patch };
+    },
+  };
+
+  const store = createMemoStore(failingBackend);
+  const memo1 = createMemo({ title: 'First Memo' });
+  const memo2 = createMemo({ title: 'Second Memo' });
+
+  // First upsert should fail
+  try {
+    await store.upsert(memo1);
+    assert.fail('First upsert should have rejected');
+  } catch (err) {
+    assert.match(err.message, /Transient backend failure/);
+  }
+
+  // Second upsert should succeed (not be poisoned by the first failure)
+  await store.upsert(memo2);
+
+  // Verify the second memo was actually written
+  const all = await store.getAll();
+  assert.equal(all.length, 1, 'Should have exactly 1 memo (the second one)');
+  assert.equal(all[0].title, 'Second Memo', 'Should have the second memo');
+});
