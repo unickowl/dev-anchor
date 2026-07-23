@@ -27,6 +27,7 @@ const localeSelect = document.getElementById('locale-select');
 
 let allMemos = [];
 let pinnedIds = [];
+let currentTabState = null; // last known {recognized, adapterId, identifier, memoIds, matchedMemos} for the active tab
 let currentStatusFilter = 'all';
 let isEditingLocally = false;
 let themeOverride = 'auto'; // 'auto' | 'dark' | 'light'
@@ -245,6 +246,20 @@ function renderCard(memo, { pinned = false } = {}) {
       links: [...currentMemo().links, { adapterId: detected.adapterId, identifier: detected.identifier, url }],
     });
     allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+    // Unlike quick-add, a manually pasted link isn't guaranteed to match the
+    // current tab — the user could paste a link to something else entirely.
+    // Only pin it if it actually matches what the active tab last resolved
+    // to (same staleness issue as quick-add: pinnedIds was computed before
+    // this link existed, so it wouldn't otherwise pick this up until some
+    // unrelated event refreshed pinning state).
+    if (
+      currentTabState?.recognized &&
+      currentTabState.adapterId === detected.adapterId &&
+      currentTabState.identifier === detected.identifier &&
+      !pinnedIds.includes(updated.id)
+    ) {
+      pinnedIds = [...pinnedIds, updated.id];
+    }
     await store.upsert(updated);
     render();
   });
@@ -307,6 +322,7 @@ async function createBlankMemo(overrides = {}) {
 
 async function refreshPinnedForActiveTab() {
   const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB' });
+  currentTabState = state;
   pinnedIds = state?.memoIds ?? [];
   return state;
 }
