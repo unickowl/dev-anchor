@@ -6,8 +6,8 @@
 
   const LOCALE = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
   const STRINGS = {
-    'zh-TW': { matchLabel: (n) => `${n} 筆備忘錄`, createLabel: '建立備忘錄' },
-    en: { matchLabel: (n) => `${n} memo${n === 1 ? '' : 's'}`, createLabel: 'Create memo' },
+    'zh-TW': { createLabel: '建立備忘錄' },
+    en: { createLabel: 'Create memo' },
   };
   const S = STRINGS[LOCALE];
 
@@ -30,14 +30,17 @@
     }
     el.style.display = 'flex';
     if (state.memoIds.length > 0) {
+      // Match state: static icon + count, no hover reveal — the number
+      // already says everything this state needs to say.
       el.className = 'devanchor-badge devanchor-badge-match';
-      el.innerHTML = `${ICON_ANCHOR}<span>${S.matchLabel(state.memoIds.length)}</span>`;
+      el.innerHTML = `<span class="devanchor-badge-count">${state.memoIds.length}</span>${ICON_ANCHOR}`;
       el.onclick = () => {
         chrome.runtime.sendMessage({ type: 'DEVANCHOR_OPEN_PANEL' });
       };
     } else {
+      // Create state: icon-only tab by default, label slides out on hover.
       el.className = 'devanchor-badge devanchor-badge-create';
-      el.innerHTML = `${ICON_PLUS}<span>${S.createLabel}</span>`;
+      el.innerHTML = `<span class="devanchor-badge-label">${S.createLabel}</span>${ICON_PLUS}`;
       el.onclick = () => {
         chrome.runtime.sendMessage({
           type: 'DEVANCHOR_REQUEST_QUICK_ADD',
