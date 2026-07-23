@@ -52,3 +52,18 @@ test('round-trip preserves markdown content with literal horizontal rule lines',
   assert.equal(parsed[0].content, memo.content);
   assert.equal(parsed[0].content, 'para one\n\n---\n\npara two', 'content should be exactly preserved including the literal HR');
 });
+
+test('round-trip preserves markdown content with user-written ## headings', () => {
+  const memo = createMemo({
+    title: 'Memo with User Heading',
+    content: 'Some text\n\n## Fake Heading\n\nMore content after fake heading',
+    status: 'done',
+    links: [],
+  });
+
+  const parsed = parseMarkdown(exportToMarkdown([memo]));
+
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].content, memo.content);
+  assert.equal(parsed[0].content, 'Some text\n\n## Fake Heading\n\nMore content after fake heading', 'content with user ## headings should be exactly preserved, not truncated');
+});

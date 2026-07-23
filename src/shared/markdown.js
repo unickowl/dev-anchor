@@ -23,35 +23,24 @@ export function exportToMarkdown(memos, exportedAt = new Date().toISOString()) {
 
 export function parseMarkdown(text) {
   const memos = [];
-
-  if (!text.trim()) return memos;
-
-  // Find all ## heading lines using regex; each marks the start of a memo section
-  const headingRegex = /^## .+$/gm;
-  const headings = [];
+  const sectionStartRegex = /^## .+\n\n```meta\n/gm;
+  const starts = [];
   let match;
-  while ((match = headingRegex.exec(text)) !== null) {
-    headings.push({ index: match.index, text: match[0] });
+  while ((match = sectionStartRegex.exec(text)) !== null) {
+    starts.push(match.index);
   }
 
-  // If no headings found, return empty
-  if (headings.length === 0) return memos;
-
-  // For each heading, extract the section from that heading to the next heading (or EOF)
-  for (let i = 0; i < headings.length; i++) {
-    const startIdx = headings[i].index;
-    const endIdx = i < headings.length - 1 ? headings[i + 1].index : text.length;
-
-    const section = text.substring(startIdx, endIdx);
+  for (let i = 0; i < starts.length; i++) {
+    const start = starts[i];
+    const end = i + 1 < starts.length ? starts[i + 1] : text.length;
+    const section = text.slice(start, end);
 
     const titleMatch = section.match(/^##\s+(.+)/);
     const metaMatch = section.match(/```meta\n([\s\S]*?)\n```/);
     if (!titleMatch || !metaMatch) continue;
 
     const meta = parseMetaBlock(metaMatch[1]);
-    let content = section.slice(metaMatch.index + metaMatch[0].length).trim();
-
-    // Strip trailing separator run (only the --- that sits at the very end of this section)
+    let content = section.slice(metaMatch.index + metaMatch[0].length);
     content = content.replace(/\n+---\s*$/, '').trim();
 
     memos.push({
