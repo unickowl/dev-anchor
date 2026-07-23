@@ -3,7 +3,7 @@ import { filterMemos, sortMemos } from './list-logic.js';
 import { ICON_SPRITE } from './icons.js';
 import { debounce } from './debounce.js';
 import { buildQuickAddMemo } from './quick-add.js';
-import { createMemo, updateMemo, STATUSES } from '../shared/memo.js';
+import { createMemo, updateMemo, STATUSES, isValidStatus } from '../shared/memo.js';
 import { matchUrl } from '../shared/adapters.js';
 import { exportToMarkdown, parseMarkdown } from '../shared/markdown.js';
 import { diffImport } from '../shared/import-merge.js';
@@ -499,6 +499,12 @@ menuBtn.addEventListener('click', () => {
   dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
 });
 
+document.addEventListener('click', (event) => {
+  if (dropdown.style.display === 'none') return;
+  if (dropdown.contains(event.target) || menuBtn.contains(event.target)) return;
+  dropdown.style.display = 'none';
+});
+
 exportItem.addEventListener('click', () => {
   dropdown.style.display = 'none';
   const markdown = exportToMarkdown(allMemos);
@@ -523,7 +529,9 @@ importFileInput.addEventListener('change', async () => {
   const file = importFileInput.files[0];
   if (!file) return;
   const text = await file.text();
-  const imported = parseMarkdown(text);
+  // A hand-edited or corrupted export could carry a bogus status string,
+  // which would otherwise silently produce NaN in sortMemos' rank lookup.
+  const imported = parseMarkdown(text).map((m) => (isValidStatus(m.status) ? m : { ...m, status: 'todo' }));
   pendingImportDiff = diffImport(allMemos, imported);
   importDesc.textContent = t('importDesc', file.name, imported.length);
   countInsert.textContent = t('countSuffix', pendingImportDiff.toInsert.length);
@@ -534,6 +542,12 @@ importFileInput.addEventListener('change', async () => {
 });
 
 importCancel.addEventListener('click', () => {
+  importDialog.style.display = 'none';
+  pendingImportDiff = null;
+});
+
+importDialog.addEventListener('click', (event) => {
+  if (event.target !== importDialog) return; // clicked inside .dialog-inner, not the backdrop
   importDialog.style.display = 'none';
   pendingImportDiff = null;
 });
