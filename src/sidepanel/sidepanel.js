@@ -173,6 +173,16 @@ function renderCard(memo, { pinned = false } = {}) {
     )
     .join('');
 
+  // Only offer the one-click "add current page" shortcut when there's a
+  // recognized current page to add, and this memo isn't already linked to
+  // it — otherwise it'd be a dead or redundant button.
+  const canQuickAttachCurrentPage =
+    currentTabState?.recognized &&
+    !memo.links.some((l) => l.adapterId === currentTabState.adapterId && l.identifier === currentTabState.identifier);
+  const addCurrentPageHtml = canQuickAttachCurrentPage
+    ? `<span class="chip add" data-action="add-current-page"><svg class="icon icon-2xs"><use href="#i-zap"/></svg>${t('addCurrentPageLink')}</span>`
+    : '';
+
   card.innerHTML = `
     <div class="card-top">
       <div class="title" contenteditable="true">${escapeHtml(memo.title)}</div>
@@ -186,7 +196,7 @@ function renderCard(memo, { pinned = false } = {}) {
       <span class="saved-indicator" style="opacity:0;font-size:10px;color:var(--status-done-text);">${t('savedIndicator')}</span>
     </div>
     <div class="content collapsed" contenteditable="true">${escapeHtml(memo.content)}</div>
-    <div class="links">${linksHtml}<span class="chip add" data-action="add-link"><svg class="icon icon-2xs"><use href="#i-plus"/></svg>${t('addLink')}</span></div>
+    <div class="links">${linksHtml}${addCurrentPageHtml}<span class="chip add" data-action="add-link"><svg class="icon icon-2xs"><use href="#i-plus"/></svg>${t('addLink')}</span></div>
   `;
 
   const titleEl = card.querySelector('.title');
@@ -266,6 +276,25 @@ function renderCard(memo, { pinned = false } = {}) {
     await store.upsert(updated);
     render();
   });
+
+  const addCurrentPageEl = card.querySelector('[data-action="add-current-page"]');
+  if (addCurrentPageEl) {
+    addCurrentPageEl.addEventListener('click', async () => {
+      // Re-resolve the active tab's URL fresh rather than trusting
+      // currentTabState's cached adapterId/identifier, so this doesn't
+      // depend on exactly when pinning state was last refreshed.
+      const activeTab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+      const detected = activeTab?.url ? matchUrl(activeTab.url) : null;
+      if (!detected) return;
+      const updated = updateMemo(currentMemo(), {
+        links: [...currentMemo().links, { adapterId: detected.adapterId, identifier: detected.identifier, url: activeTab.url }],
+      });
+      allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+      if (!pinnedIds.includes(updated.id)) pinnedIds = [...pinnedIds, updated.id];
+      await store.upsert(updated);
+      render();
+    });
+  }
 
   card.querySelectorAll('[data-action="remove-link"]').forEach((el) => {
     el.addEventListener('click', async () => {
