@@ -17,9 +17,9 @@ const STRINGS = {
   'zh-TW': {
     searchPlaceholder: '搜尋標題、內容、PR、單號…',
     filterAll: '全部',
-    filterTodo: 'Todo',
+    filterTodo: '待處理',
     filterInProgress: '進行中',
-    filterPending: '待處理',
+    filterPending: '等待中',
     filterDone: '已完成',
     filterArchived: '已封存',
     addBtn: '新增',

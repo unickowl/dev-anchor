@@ -295,7 +295,11 @@ function highlightCard(memoId) {
 }
 
 async function createBlankMemo(overrides = {}) {
-  const memo = createMemo({ title: nextUntitledTitle(), ...overrides });
+  // If a specific status filter is active, a newly created memo should land
+  // directly in that bucket rather than always defaulting to 'todo' — you
+  // just told the app which status you're working in.
+  const status = currentStatusFilter !== 'all' ? currentStatusFilter : undefined;
+  const memo = createMemo({ title: nextUntitledTitle(), status, ...overrides });
   allMemos = [memo, ...allMemos];
   await store.upsert(memo);
   render();
