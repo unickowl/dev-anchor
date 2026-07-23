@@ -1,6 +1,10 @@
 import { createMemoStore } from '../shared/storage.js';
 import { filterMemos, sortMemos } from './list-logic.js';
 import { ICON_SPRITE } from './icons.js';
+import { debounce } from './debounce.js';
+import { buildQuickAddMemo } from './quick-add.js';
+import { createMemo, updateMemo, STATUSES } from '../shared/memo.js';
+import { matchUrl } from '../shared/adapters.js';
 
 document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
 
@@ -10,6 +14,8 @@ const pinnedEl = document.getElementById('pinned-section');
 const emptyEl = document.getElementById('empty-state');
 const searchInput = document.getElementById('search-input');
 const statusFilterEl = document.getElementById('status-filter');
+const addBtn = document.getElementById('add-btn');
+const quickAddBtn = document.getElementById('quick-add-btn');
 
 let allMemos = [];
 let pinnedIds = [];
@@ -23,8 +29,17 @@ statusFilterEl.addEventListener('click', (event) => {
   render();
 });
 
-function statusLabel(status) {
-  return { todo: 'todo', in_progress: 'in_progress', pending: 'pending', done: 'done', archived: 'archived' }[status];
+const saveMemoDebounced = debounce(async (memo) => {
+  await store.upsert(memo);
+  const card = document.querySelector(`.card[data-id="${memo.id}"] .saved-indicator`);
+  if (card) {
+    card.style.opacity = '1';
+    setTimeout(() => (card.style.opacity = '0'), 1200);
+  }
+}, 600);
+
+function statusOptionsHtml(current) {
+  return STATUSES.map((s) => `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`).join('');
 }
 
 function renderCard(memo, { pinned = false } = {}) {
@@ -43,15 +58,68 @@ function renderCard(memo, { pinned = false } = {}) {
 
   card.innerHTML = `
     <div class="card-top">
-      <div class="title">${escapeHtml(memo.title) || '(未命名)'}</div>
-      <div class="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開</div>
+      <div class="title" contenteditable="true">${escapeHtml(memo.title)}</div>
+      <div class="toggle" data-action="toggle"><svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開</div>
     </div>
     <div class="meta">
-      <span class="status-pill ${escapeAttr(memo.status)}">${statusLabel(memo.status)}</span>
+      <select class="status-select">${statusOptionsHtml(memo.status)}</select>
+      <span class="saved-indicator" style="opacity:0;font-size:10px;color:var(--status-done-text);">已自動儲存</span>
     </div>
-    <div class="content collapsed">${escapeHtml(memo.content)}</div>
-    <div class="links">${linksHtml}</div>
+    <div class="content collapsed" contenteditable="true">${escapeHtml(memo.content)}</div>
+    <div class="links">${linksHtml}<span class="chip add" data-action="add-link"><svg class="icon icon-2xs"><use href="#i-plus"/></svg>加連結</span></div>
   `;
+
+  const titleEl = card.querySelector('.title');
+  const contentEl = card.querySelector('.content');
+  const statusEl = card.querySelector('.status-select');
+  const toggleEl = card.querySelector('.toggle');
+
+  function currentMemo() {
+    return allMemos.find((m) => m.id === memo.id);
+  }
+
+  titleEl.addEventListener('input', () => {
+    const updated = updateMemo(currentMemo(), { title: titleEl.textContent });
+    allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+    saveMemoDebounced(updated);
+  });
+
+  contentEl.addEventListener('input', () => {
+    const updated = updateMemo(currentMemo(), { content: contentEl.textContent });
+    allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+    saveMemoDebounced(updated);
+  });
+
+  statusEl.addEventListener('change', async () => {
+    const updated = updateMemo(currentMemo(), { status: statusEl.value });
+    allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+    await store.upsert(updated);
+    render();
+  });
+
+  toggleEl.addEventListener('click', () => {
+    contentEl.classList.toggle('collapsed');
+    toggleEl.innerHTML = contentEl.classList.contains('collapsed')
+      ? '<svg class="icon icon-2xs"><use href="#i-chevron-down"/></svg>展開'
+      : '<svg class="icon icon-2xs"><use href="#i-chevron-up"/></svg>收合';
+  });
+
+  card.querySelector('[data-action="add-link"]').addEventListener('click', async () => {
+    const url = window.prompt('貼上 PR 或 OmniBPM 連結：');
+    if (!url) return;
+    const detected = matchUrl(url);
+    if (!detected) {
+      window.alert('無法辨識這個網址對應的類型。');
+      return;
+    }
+    const updated = updateMemo(currentMemo(), {
+      links: [...currentMemo().links, { adapterId: detected.adapterId, identifier: detected.identifier, url }],
+    });
+    allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
+    await store.upsert(updated);
+    render();
+  });
+
   return card;
 }
 
@@ -90,14 +158,41 @@ function render() {
 async function refreshPinnedForActiveTab() {
   const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB' });
   pinnedIds = state?.memoIds ?? [];
-  render();
+  return state;
 }
 
+addBtn.addEventListener('click', async () => {
+  const memo = createMemo();
+  allMemos = [memo, ...allMemos];
+  await store.upsert(memo);
+  render();
+});
+
+quickAddBtn.addEventListener('click', async () => {
+  const state = await refreshPinnedForActiveTab();
+  let memo;
+  if (state?.recognized && state.adapterId) {
+    memo = buildQuickAddMemo({ adapterId: state.adapterId, identifier: state.identifier, url: (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url });
+  } else {
+    memo = createMemo();
+  }
+  allMemos = [memo, ...allMemos];
+  await store.upsert(memo);
+  render();
+});
+
 searchInput.addEventListener('input', render);
-chrome.tabs.onActivated.addListener(refreshPinnedForActiveTab);
-chrome.tabs.onUpdated.addListener((_id, changeInfo) => {
-  if (changeInfo.url) refreshPinnedForActiveTab();
+chrome.tabs.onActivated.addListener(async () => {
+  await refreshPinnedForActiveTab();
+  render();
+});
+chrome.tabs.onUpdated.addListener(async (_id, changeInfo) => {
+  if (changeInfo.url) {
+    await refreshPinnedForActiveTab();
+    render();
+  }
 });
 
 await refresh();
 await refreshPinnedForActiveTab();
+render();

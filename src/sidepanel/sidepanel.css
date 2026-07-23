@@ -50,4 +50,7 @@ body {
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); color: var(--text-muted); text-decoration: none; cursor: pointer; }
 .chip.add { border-style: dashed; color: var(--text-faint); background: none; }
 
+.status-select { font-size: 10.5px; font-family: var(--font); padding: 3px 8px; border-radius: var(--r-pill); background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); color: var(--text-strong); cursor: pointer; }
+.saved-indicator { transition: opacity 0.3s ease; }
+
 #empty-state { padding: 24px 16px; color: var(--text-faint); font-size: 12px; text-align: center; }
