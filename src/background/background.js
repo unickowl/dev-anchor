@@ -1,0 +1,57 @@
+import { createMemoStore } from '../shared/storage.js';
+import { buildIndex, matchTab } from '../shared/matching.js';
+
+const store = createMemoStore();
+let index = new Map();
+
+async function rebuildIndex() {
+  const memos = await store.getAll();
+  index = buildIndex(memos);
+}
+
+async function computeStateForUrl(url) {
+  const memos = await store.getAll();
+  const { recognized, adapterId, identifier, memoIds } = matchTab(index, url ?? '');
+  const matchedMemos = memos.filter((m) => memoIds.includes(m.id));
+  return { recognized, adapterId, identifier, memoIds, matchedMemos };
+}
+
+async function notifyTab(tabId, url) {
+  const state = await computeStateForUrl(url);
+  chrome.tabs.sendMessage(tabId, { type: 'DEVANCHOR_STATE', state }).catch(() => {
+    // no content script listening on this tab (e.g. it navigated away) — ignore
+  });
+}
+
+chrome.runtime.onInstalled.addListener(rebuildIndex);
+chrome.runtime.onStartup.addListener(rebuildIndex);
+chrome.storage.onChanged.addListener(rebuildIndex);
+
+const NAV_FILTER = {
+  url: [{ hostEquals: 'github.com', pathContains: '/pull/' }, { hostEquals: 'omnibpm.owlting.com' }],
+};
+
+chrome.webNavigation.onCommitted.addListener((details) => {
+  if (details.frameId === 0) notifyTab(details.tabId, details.url);
+}, NAV_FILTER);
+
+chrome.webNavigation.onHistoryStateUpdated.addListener((details) => {
+  if (details.frameId === 0) notifyTab(details.tabId, details.url);
+}, NAV_FILTER);
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'DEVANCHOR_GET_STATE') {
+    computeStateForUrl(sender.tab?.url).then(sendResponse);
+    return true; // keep the message channel open for the async response
+  }
+  if (message.type === 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB') {
+    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
+      computeStateForUrl(tab?.url).then(sendResponse);
+    });
+    return true;
+  }
+  if (message.type === 'DEVANCHOR_OPEN_PANEL') {
+    chrome.sidePanel.open({ tabId: sender.tab.id });
+  }
+  return false;
+});
