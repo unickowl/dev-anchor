@@ -255,6 +255,11 @@ function renderCard(memo, { pinned = false } = {}) {
       window.alert(t('unrecognizedLink'));
       return;
     }
+    const isDuplicate = currentMemo().links.some((l) => l.adapterId === detected.adapterId && l.identifier === detected.identifier);
+    if (isDuplicate) {
+      window.alert(t('duplicateLinkInMemo'));
+      return;
+    }
     const updated = updateMemo(currentMemo(), {
       links: [...currentMemo().links, { adapterId: detected.adapterId, identifier: detected.identifier, url }],
     });
@@ -286,6 +291,11 @@ function renderCard(memo, { pinned = false } = {}) {
       const activeTab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
       const detected = activeTab?.url ? matchUrl(activeTab.url) : null;
       if (!detected) return;
+      // Defense in depth: the button is only rendered when this wouldn't be
+      // a duplicate, but re-check at click time too, since renderCard's
+      // decision could be stale by the time this handler actually runs.
+      const isDuplicate = currentMemo().links.some((l) => l.adapterId === detected.adapterId && l.identifier === detected.identifier);
+      if (isDuplicate) return;
       const updated = updateMemo(currentMemo(), {
         links: [...currentMemo().links, { adapterId: detected.adapterId, identifier: detected.identifier, url: activeTab.url }],
       });
