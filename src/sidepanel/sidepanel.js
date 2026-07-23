@@ -1,4 +1,4 @@
-import { createMemoStore } from '../shared/storage.js';
+import { createMemoStore, MEMOS_STORAGE_KEY } from '../shared/storage.js';
 import { filterMemos, sortMemos } from './list-logic.js';
 import { ICON_SPRITE } from './icons.js';
 import { debounce } from './debounce.js';
@@ -7,27 +7,12 @@ import { createMemo, updateMemo, STATUSES } from '../shared/memo.js';
 import { matchUrl } from '../shared/adapters.js';
 import { exportToMarkdown, parseMarkdown } from '../shared/markdown.js';
 import { diffImport } from '../shared/import-merge.js';
-import { t, STATUS_LABEL_KEYS } from './strings.js';
+import { t, setLocale, STATUS_LABEL_KEYS } from './strings.js';
 
-// Theme: extension pages can't run inline <script> blocks (the default MV3
-// CSP for extension_pages is script-src 'self', with no way to relax it),
-// so the initial theme has to be set here rather than in a <head> script —
-// this file is loaded via <script type="module" src="...">, which IS
-// allowed. Also keeps it in sync if the OS theme changes while open.
-function applyPreferredTheme(mql) {
-  document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
-}
-const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-applyPreferredTheme(darkSchemeQuery);
-darkSchemeQuery.addEventListener('change', applyPreferredTheme);
+const THEME_OVERRIDE_KEY = 'devanchor_theme_override';
+const LOCALE_OVERRIDE_KEY = 'devanchor_locale_override';
 
 document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
-
-// Locale: translate every static label once at boot. Dynamic content
-// generated later (renderCard, dialogs) calls t() directly.
-document.querySelectorAll('[data-i18n]').forEach((el) => {
-  el.textContent = t(el.dataset.i18n);
-});
 
 const store = createMemoStore();
 const listEl = document.getElementById('memo-list');
@@ -37,13 +22,83 @@ const searchInput = document.getElementById('search-input');
 const statusFilterEl = document.getElementById('status-filter');
 const addBtn = document.getElementById('add-btn');
 const quickAddBtn = document.getElementById('quick-add-btn');
-
-searchInput.placeholder = t('searchPlaceholder');
+const themeSelect = document.getElementById('theme-select');
+const localeSelect = document.getElementById('locale-select');
 
 let allMemos = [];
 let pinnedIds = [];
 let currentStatusFilter = 'all';
 let isEditingLocally = false;
+let themeOverride = 'auto'; // 'auto' | 'dark' | 'light'
+let localeOverride = 'auto'; // 'auto' | 'zh-TW' | 'en'
+
+// --- Theme ---------------------------------------------------------------
+// Extension pages can't run inline <script> blocks (the default MV3 CSP for
+// extension_pages is script-src 'self', with no way to relax it), so theme
+// setup has to live here rather than in a <head> script.
+const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme() {
+  const theme = themeOverride !== 'auto' ? themeOverride : darkSchemeQuery.matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+}
+
+function updateThemeSelectorUI() {
+  themeSelect.querySelectorAll('.mini-seg').forEach((el) => el.classList.toggle('active', el.dataset.value === themeOverride));
+}
+
+darkSchemeQuery.addEventListener('change', () => {
+  if (themeOverride === 'auto') applyTheme();
+});
+
+themeSelect.addEventListener('click', async (event) => {
+  const seg = event.target.closest('.mini-seg');
+  if (!seg) return;
+  themeOverride = seg.dataset.value;
+  if (themeOverride === 'auto') await chrome.storage.local.remove(THEME_OVERRIDE_KEY);
+  else await chrome.storage.local.set({ [THEME_OVERRIDE_KEY]: themeOverride });
+  applyTheme();
+  updateThemeSelectorUI();
+});
+
+// --- Locale ----------------------------------------------------------------
+function localizeStaticText() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  searchInput.placeholder = t('searchPlaceholder');
+}
+
+function updateLocaleSelectorUI() {
+  localeSelect.querySelectorAll('.mini-seg').forEach((el) => el.classList.toggle('active', el.dataset.value === localeOverride));
+}
+
+localeSelect.addEventListener('click', async (event) => {
+  const seg = event.target.closest('.mini-seg');
+  if (!seg) return;
+  localeOverride = seg.dataset.value;
+  if (localeOverride === 'auto') await chrome.storage.local.remove(LOCALE_OVERRIDE_KEY);
+  else await chrome.storage.local.set({ [LOCALE_OVERRIDE_KEY]: localeOverride });
+  setLocale(localeOverride);
+  localizeStaticText();
+  updateLocaleSelectorUI();
+  render();
+});
+
+async function loadPreferences() {
+  const stored = await chrome.storage.local.get([THEME_OVERRIDE_KEY, LOCALE_OVERRIDE_KEY]);
+  themeOverride = stored[THEME_OVERRIDE_KEY] || 'auto';
+  localeOverride = stored[LOCALE_OVERRIDE_KEY] || 'auto';
+  applyTheme();
+  setLocale(localeOverride);
+  updateThemeSelectorUI();
+  updateLocaleSelectorUI();
+  localizeStaticText();
+}
+
+// Applies a best-effort initial theme immediately (before storage resolves),
+// so the panel is never fully unstyled even for a moment.
+applyTheme();
 
 document.addEventListener('focusin', (e) => {
   if (e.target.matches('.title, .content')) isEditingLocally = true;
@@ -81,6 +136,23 @@ function getDebouncedSaver(memoId) {
 
 function statusOptionsHtml(current) {
   return STATUSES.map((s) => `<option value="${s}" ${s === current ? 'selected' : ''}>${t(STATUS_LABEL_KEYS[s])}</option>`).join('');
+}
+
+// A blank title makes the (empty) contenteditable div collapse to zero
+// width in the card-top flex row, making it look — and behave — as if it
+// isn't there at all. Every newly created memo gets a numbered placeholder
+// title instead, both so there's always something to click on and so
+// several blank memos in a row stay distinguishable at a glance.
+function nextUntitledTitle() {
+  const prefix = t('untitledPrefix');
+  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`^${escapedPrefix}(\\d+)$`);
+  let max = 0;
+  for (const memo of allMemos) {
+    const match = memo.title.match(pattern);
+    if (match) max = Math.max(max, parseInt(match[1], 10));
+  }
+  return `${prefix}${max + 1}`;
 }
 
 function renderCard(memo, { pinned = false } = {}) {
@@ -218,6 +290,13 @@ function highlightCard(memoId) {
   }
 }
 
+async function createBlankMemo(overrides = {}) {
+  const memo = createMemo({ title: nextUntitledTitle(), ...overrides });
+  allMemos = [memo, ...allMemos];
+  await store.upsert(memo);
+  render();
+}
+
 async function refreshPinnedForActiveTab() {
   const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB' });
   pinnedIds = state?.memoIds ?? [];
@@ -234,7 +313,7 @@ async function applyQuickAddLink(link) {
     highlightCard(existing.id);
     return;
   }
-  const memo = buildQuickAddMemo(link);
+  const memo = { ...buildQuickAddMemo(link), title: nextUntitledTitle() };
   allMemos = [memo, ...allMemos];
   await store.upsert(memo);
   render();
@@ -264,18 +343,28 @@ chrome.runtime.onMessage.addListener((message) => {
 // native, push-based event — no polling), so pick up the change and
 // re-render. Skipped while the user has an active title/content edit in
 // this panel, so a remote change never yanks focus/cursor mid-typing.
+// Theme/locale preference changes (e.g. picked in another window) are also
+// applied here, but never trigger a memo refresh.
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
-  if (isEditingLocally) return;
-  refresh();
+  if (changes[THEME_OVERRIDE_KEY]) {
+    themeOverride = changes[THEME_OVERRIDE_KEY].newValue || 'auto';
+    applyTheme();
+    updateThemeSelectorUI();
+  }
+  if (changes[LOCALE_OVERRIDE_KEY]) {
+    localeOverride = changes[LOCALE_OVERRIDE_KEY].newValue || 'auto';
+    setLocale(localeOverride);
+    localizeStaticText();
+    updateLocaleSelectorUI();
+    render();
+  }
+  if (changes[MEMOS_STORAGE_KEY] && !isEditingLocally) {
+    refresh();
+  }
 });
 
-addBtn.addEventListener('click', async () => {
-  const memo = createMemo();
-  allMemos = [memo, ...allMemos];
-  await store.upsert(memo);
-  render();
-});
+addBtn.addEventListener('click', () => createBlankMemo());
 
 quickAddBtn.addEventListener('click', async () => {
   const state = await refreshPinnedForActiveTab();
@@ -283,10 +372,7 @@ quickAddBtn.addEventListener('click', async () => {
     const url = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url;
     await applyQuickAddLink({ adapterId: state.adapterId, identifier: state.identifier, url });
   } else {
-    const memo = createMemo();
-    allMemos = [memo, ...allMemos];
-    await store.upsert(memo);
-    render();
+    await createBlankMemo();
   }
 });
 
@@ -368,6 +454,7 @@ importConfirm.addEventListener('click', async () => {
   await refresh();
 });
 
+await loadPreferences();
 await refresh();
 await refreshPinnedForActiveTab();
 const handledPendingQuickAdd = await consumePendingQuickAdd();

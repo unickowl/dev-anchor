@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'devanchor_memos';
+export const MEMOS_STORAGE_KEY = 'devanchor_memos';
+const STORAGE_KEY = MEMOS_STORAGE_KEY;
 
 function defaultBackend() {
   return globalThis.chrome?.storage?.local;

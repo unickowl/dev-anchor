@@ -1,4 +1,17 @@
-export const LOCALE = (navigator.language || 'zh-TW').toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
+function detectLocale() {
+  return (navigator.language || 'zh-TW').toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
+}
+
+let currentLocale = detectLocale();
+
+// Pass 'auto' (or nothing) to fall back to the browser's own language.
+export function setLocale(locale) {
+  currentLocale = locale && locale !== 'auto' ? locale : detectLocale();
+}
+
+export function getLocale() {
+  return currentLocale;
+}
 
 const STRINGS = {
   'zh-TW': {
@@ -32,6 +45,15 @@ const STRINGS = {
     countSuffix: (n) => `${n} 筆`,
     cancel: '取消',
     confirmImport: '確認匯入',
+    untitledPrefix: '新筆記',
+    themeLabel: '主題',
+    themeAuto: '自動',
+    themeDark: '深色',
+    themeLight: '淺色',
+    localeLabel: '語言',
+    localeAuto: '自動',
+    localeZhTW: '中文',
+    localeEn: 'EN',
   },
   en: {
     searchPlaceholder: 'Search title, content, PR, ticket…',
@@ -64,6 +86,15 @@ const STRINGS = {
     countSuffix: (n) => `${n}`,
     cancel: 'Cancel',
     confirmImport: 'Confirm import',
+    untitledPrefix: 'Untitled ',
+    themeLabel: 'Theme',
+    themeAuto: 'Auto',
+    themeDark: 'Dark',
+    themeLight: 'Light',
+    localeLabel: 'Language',
+    localeAuto: 'Auto',
+    localeZhTW: '中文',
+    localeEn: 'EN',
   },
 };
 
@@ -76,6 +107,6 @@ export const STATUS_LABEL_KEYS = {
 };
 
 export function t(key, ...args) {
-  const value = STRINGS[LOCALE][key];
+  const value = STRINGS[currentLocale][key];
   return typeof value === 'function' ? value(...args) : value;
 }
