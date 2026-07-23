@@ -66,11 +66,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.tab) {
       const tabId = sender.tab.id;
       const link = message.link;
-      pendingQuickAdd = { tabId, link };
+      const request = { tabId, link };
+      pendingQuickAdd = request;
       chrome.sidePanel.open({ tabId });
       chrome.runtime.sendMessage({ type: 'DEVANCHOR_PENDING_QUICK_ADD', tabId, link })
         .then(() => {
-          pendingQuickAdd = null; // a live listener (the already-open panel) received it — no need for boot-time pull
+          if (pendingQuickAdd === request) {
+            pendingQuickAdd = null; // a live listener (the already-open panel) received it — no need for boot-time pull
+          }
+          // else: a newer request has since overwritten pendingQuickAdd — leave it alone;
+          // that newer request's own .then()/.catch() (or the boot-time pull) governs its fate
         })
         .catch(() => {
           // no listener currently registered (panel not open yet) — leave pendingQuickAdd
