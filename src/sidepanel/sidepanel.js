@@ -29,14 +29,24 @@ statusFilterEl.addEventListener('click', (event) => {
   render();
 });
 
-const saveMemoDebounced = debounce(async (memo) => {
-  await store.upsert(memo);
-  const card = document.querySelector(`.card[data-id="${memo.id}"] .saved-indicator`);
-  if (card) {
-    card.style.opacity = '1';
-    setTimeout(() => (card.style.opacity = '0'), 1200);
+const debouncedSavers = new Map();
+
+function getDebouncedSaver(memoId) {
+  if (!debouncedSavers.has(memoId)) {
+    debouncedSavers.set(
+      memoId,
+      debounce(async (memo) => {
+        await store.upsert(memo);
+        const indicator = document.querySelector(`.card[data-id="${memo.id}"] .saved-indicator`);
+        if (indicator) {
+          indicator.style.opacity = '1';
+          setTimeout(() => (indicator.style.opacity = '0'), 1200);
+        }
+      }, 600)
+    );
   }
-}, 600);
+  return debouncedSavers.get(memoId);
+}
 
 function statusOptionsHtml(current) {
   return STATUSES.map((s) => `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`).join('');
@@ -81,13 +91,13 @@ function renderCard(memo, { pinned = false } = {}) {
   titleEl.addEventListener('input', () => {
     const updated = updateMemo(currentMemo(), { title: titleEl.textContent });
     allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
-    saveMemoDebounced(updated);
+    getDebouncedSaver(updated.id)(updated);
   });
 
   contentEl.addEventListener('input', () => {
     const updated = updateMemo(currentMemo(), { content: contentEl.textContent });
     allMemos = allMemos.map((m) => (m.id === updated.id ? updated : m));
-    saveMemoDebounced(updated);
+    getDebouncedSaver(updated.id)(updated);
   });
 
   statusEl.addEventListener('change', async () => {
@@ -149,7 +159,8 @@ function render() {
     for (const memo of pinnedMemos) pinnedEl.appendChild(renderCard(memo, { pinned: true }));
   }
 
-  const filtered = sortMemos(filterMemos(allMemos, { query: searchInput.value, status: currentStatusFilter }));
+  const nonPinnedMemos = allMemos.filter((m) => !pinnedIds.includes(m.id));
+  const filtered = sortMemos(filterMemos(nonPinnedMemos, { query: searchInput.value, status: currentStatusFilter }));
   listEl.innerHTML = '';
   for (const memo of filtered) listEl.appendChild(renderCard(memo));
   emptyEl.style.display = allMemos.length === 0 ? 'block' : 'none';
