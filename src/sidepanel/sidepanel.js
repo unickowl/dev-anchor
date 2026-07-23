@@ -174,14 +174,29 @@ async function refreshPinnedForActiveTab() {
   return state;
 }
 
+async function applyQuickAddLink(link) {
+  const memo = buildQuickAddMemo(link);
+  allMemos = [memo, ...allMemos];
+  await store.upsert(memo);
+}
+
 async function consumePendingQuickAdd() {
   const link = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD' });
   if (link) {
-    const memo = buildQuickAddMemo(link);
-    allMemos = [memo, ...allMemos];
-    await store.upsert(memo);
+    await applyQuickAddLink(link);
   }
 }
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type === 'DEVANCHOR_PENDING_QUICK_ADD') {
+    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(async ([activeTab]) => {
+      if (activeTab && activeTab.id === message.tabId) {
+        await applyQuickAddLink(message.link);
+        render();
+      }
+    });
+  }
+});
 
 addBtn.addEventListener('click', async () => {
   const memo = createMemo();

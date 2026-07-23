@@ -64,8 +64,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === 'DEVANCHOR_REQUEST_QUICK_ADD') {
     if (sender.tab) {
-      pendingQuickAdd = { tabId: sender.tab.id, link: message.link };
-      chrome.sidePanel.open({ tabId: sender.tab.id });
+      const tabId = sender.tab.id;
+      const link = message.link;
+      pendingQuickAdd = { tabId, link };
+      chrome.sidePanel.open({ tabId });
+      chrome.runtime.sendMessage({ type: 'DEVANCHOR_PENDING_QUICK_ADD', tabId, link })
+        .then(() => {
+          pendingQuickAdd = null; // a live listener (the already-open panel) received it — no need for boot-time pull
+        })
+        .catch(() => {
+          // no listener currently registered (panel not open yet) — leave pendingQuickAdd
+          // in place so the panel's boot-time DEVANCHOR_CONSUME_PENDING_QUICK_ADD pull finds it
+        });
     }
     return false;
   }
