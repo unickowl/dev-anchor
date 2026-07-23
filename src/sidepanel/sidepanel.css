@@ -54,3 +54,20 @@ body {
 .saved-indicator { transition: opacity 0.3s ease; }
 
 #empty-state { padding: 24px 16px; color: var(--text-faint); font-size: 12px; text-align: center; }
+
+.toolbar .brand { display: inline-flex; }
+.menu-wrap { position: absolute; top: 14px; right: 16px; }
+.menu-btn { width: 26px; height: 26px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; color: var(--text-muted); border: 1px solid var(--border-subtle); background: var(--bg-elevated); cursor: pointer; }
+.dropdown { position: absolute; top: 32px; right: 0; width: 180px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--r-md); box-shadow: var(--shadow-2); overflow: hidden; z-index: 5; }
+.dropdown .item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 12px; cursor: pointer; }
+.dropdown .item:hover { background: var(--bg-elevated-2); }
+
+.dialog { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.dialog-inner { width: 300px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 16px; }
+.dialog-inner h3 { margin: 0 0 4px; font-size: 14px; }
+.dialog-desc { font-size: 11.5px; color: var(--text-faint); margin: 0 0 14px; }
+.summary { background: var(--bg-elevated-2); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 14px; }
+.summary .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+.summary .v.new { color: var(--status-done-text); font-weight: 700; }
+.summary .v.updated { color: var(--status-pending-text); font-weight: 700; }
+.btnrow { display: flex; gap: 8px; }

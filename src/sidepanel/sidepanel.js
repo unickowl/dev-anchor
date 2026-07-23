@@ -5,6 +5,8 @@ import { debounce } from './debounce.js';
 import { buildQuickAddMemo } from './quick-add.js';
 import { createMemo, updateMemo, STATUSES } from '../shared/memo.js';
 import { matchUrl } from '../shared/adapters.js';
+import { exportToMarkdown, parseMarkdown } from '../shared/markdown.js';
+import { diffImport } from '../shared/import-merge.js';
 
 document.getElementById('icon-defs').innerHTML = ICON_SPRITE;
 
@@ -202,6 +204,72 @@ chrome.tabs.onUpdated.addListener(async (_id, changeInfo) => {
     await refreshPinnedForActiveTab();
     render();
   }
+});
+
+const menuBtn = document.getElementById('menu-btn');
+const dropdown = document.getElementById('dropdown');
+const exportItem = document.getElementById('export-item');
+const importItem = document.getElementById('import-item');
+const importFileInput = document.getElementById('import-file-input');
+const importDialog = document.getElementById('import-dialog');
+const importDesc = document.getElementById('import-desc');
+const countInsert = document.getElementById('count-insert');
+const countUpdate = document.getElementById('count-update');
+const countSkip = document.getElementById('count-skip');
+const importCancel = document.getElementById('import-cancel');
+const importConfirm = document.getElementById('import-confirm');
+
+menuBtn.addEventListener('click', () => {
+  dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+});
+
+exportItem.addEventListener('click', () => {
+  dropdown.style.display = 'none';
+  const markdown = exportToMarkdown(allMemos);
+  const blob = new Blob([markdown], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `devanchor-export-${date}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+importItem.addEventListener('click', () => {
+  dropdown.style.display = 'none';
+  importFileInput.click();
+});
+
+let pendingImportDiff = null;
+
+importFileInput.addEventListener('change', async () => {
+  const file = importFileInput.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const imported = parseMarkdown(text);
+  pendingImportDiff = diffImport(allMemos, imported);
+  importDesc.textContent = `${file.name} · 讀取到 ${imported.length} 筆記錄`;
+  countInsert.textContent = `${pendingImportDiff.toInsert.length} 筆`;
+  countUpdate.textContent = `${pendingImportDiff.toUpdate.length} 筆`;
+  countSkip.textContent = `${pendingImportDiff.toSkip.length} 筆`;
+  importDialog.style.display = 'flex';
+  importFileInput.value = '';
+});
+
+importCancel.addEventListener('click', () => {
+  importDialog.style.display = 'none';
+  pendingImportDiff = null;
+});
+
+importConfirm.addEventListener('click', async () => {
+  if (!pendingImportDiff) return;
+  for (const memo of [...pendingImportDiff.toInsert, ...pendingImportDiff.toUpdate]) {
+    await store.upsert(memo);
+  }
+  importDialog.style.display = 'none';
+  pendingImportDiff = null;
+  await refresh();
 });
 
 await refresh();
