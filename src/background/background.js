@@ -23,12 +23,18 @@ async function notifyTab(tabId, url) {
   });
 }
 
+// Rebuild index on every service worker (re)start to ensure it's never stale
+rebuildIndex();
+
 chrome.runtime.onInstalled.addListener(rebuildIndex);
 chrome.runtime.onStartup.addListener(rebuildIndex);
 chrome.storage.onChanged.addListener(rebuildIndex);
 
 const NAV_FILTER = {
-  url: [{ hostEquals: 'github.com', pathContains: '/pull/' }, { hostEquals: 'omnibpm.owlting.com' }],
+  url: [
+    { urlMatches: '^https://github\\.com/[^/]+/[^/]+/pull/\\d+' },
+    { urlMatches: '^https://omnibpm\\.owlting\\.com/static/index\\.html' },
+  ],
 };
 
 chrome.webNavigation.onCommitted.addListener((details) => {
@@ -51,7 +57,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message.type === 'DEVANCHOR_OPEN_PANEL') {
-    chrome.sidePanel.open({ tabId: sender.tab.id });
+    if (sender.tab) {
+      chrome.sidePanel.open({ tabId: sender.tab.id });
+    }
   }
   return false;
 });
