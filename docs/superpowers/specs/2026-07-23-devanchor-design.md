@@ -123,14 +123,17 @@ A dedicated dark-first visual identity ("immersive", per explicit request) rathe
 
 ## 7. Export / Import
 
-**Format:** a single Markdown file, human-readable, with a lightweight embedded structured block per memo (not full YAML — a small hand-written parser is enough for this fixed field set, avoiding a `js-yaml` dependency):
+**Format:** a single Markdown file, human-readable, with a lightweight embedded structured block per memo (not full YAML — a small hand-written parser is enough for this fixed field set, avoiding a `js-yaml` dependency).
+
+Sections are separated by a **random per-export boundary token** (`boundary: <token>` declared once in the file header, then a `===<token>===` line between entries) rather than a fixed string like `---`. This was a deliberate revision during implementation: a fixed delimiter is something a memo's own free-text content can legitimately contain (a user typing a `---` horizontal rule, a `##` subheading, or even pasting a fragment of a previous DevAnchor export as a quoted reference into a new memo's content) — any of those silently corrupt the parse (truncated content, or a fabricated extra memo record parsed out of the quoted fragment). A boundary regenerated fresh per export makes an accidental (or even a deliberate "paste an old export") collision practically impossible, since a past export's token will never match the current export's freshly-generated one.
 
 ```markdown
 # DevAnchor Export
 exported_at: 2026-07-23T10:00:00+08:00
 count: 2
+boundary: 7f3a9c2e1b4d6f80a1c3e5f7b9d1e3f5
 
----
+===7f3a9c2e1b4d6f80a1c3e5f7b9d1e3f5===
 
 ## 修正付款結單金額顯示錯誤
 
@@ -146,10 +149,11 @@ updated_at: 2026-07-23T09:00:00+08:00
 
 結算金額顯示有 rounding 問題,後端 PR 已修正,前端等 review。
 
----
+===7f3a9c2e1b4d6f80a1c3e5f7b9d1e3f5===
 ```
 
-- Each memo = one `##` heading (title) + one ` ```meta ` fenced block (fixed keys: `id, status, links, created_at, updated_at`) + free-text content below it. Entries separated by `---`.
+- Each memo = one `##` heading (title) + one ` ```meta ` fenced block (fixed keys: `id, status, links, created_at, updated_at`) + free-text content below it. Entries separated by the boundary line, not by a fixed string.
+- The boundary token is generated with `crypto.randomUUID()` (stripped of dashes) at export time — one token per export file, reused for all memos in that file. Parsing reads the `boundary:` value from the header, then splits the rest of the file on the literal `===<token>===` line — a plain string split is sufficient and safe precisely because the token is unique per export.
 - `links` keys are the generic adapter ids, so adding new adapters later doesn't break the format for old exports.
 
 **Export flow:** toolbar overflow menu → "匯出成 Markdown" → generate the string → trigger browser download via `Blob` + hidden `<a download>`, filename stamped with date. A toast confirms the count exported.
