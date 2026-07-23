@@ -1,0 +1,41 @@
+(function () {
+  const ICON_ANCHOR =
+    '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>';
+  const ICON_PLUS =
+    '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+  let badgeEl = null;
+
+  function ensureBadge() {
+    if (badgeEl) return badgeEl;
+    badgeEl = document.createElement('div');
+    badgeEl.id = 'devanchor-badge';
+    badgeEl.addEventListener('click', () => {
+      chrome.runtime.sendMessage({ type: 'DEVANCHOR_OPEN_PANEL' });
+    });
+    document.body.appendChild(badgeEl);
+    return badgeEl;
+  }
+
+  function render(state) {
+    const el = ensureBadge();
+    if (!state || !state.recognized) {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = 'flex';
+    if (state.memoIds.length > 0) {
+      el.className = 'devanchor-badge devanchor-badge-match';
+      el.innerHTML = `${ICON_ANCHOR}<span>${state.memoIds.length} 筆備忘錄</span>`;
+    } else {
+      el.className = 'devanchor-badge devanchor-badge-create';
+      el.innerHTML = `${ICON_PLUS}<span>建立備忘錄</span>`;
+    }
+  }
+
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'DEVANCHOR_STATE') render(message.state);
+  });
+
+  chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE' }).then(render);
+})();
