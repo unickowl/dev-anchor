@@ -174,6 +174,15 @@ async function refreshPinnedForActiveTab() {
   return state;
 }
 
+async function consumePendingQuickAdd() {
+  const link = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD' });
+  if (link) {
+    const memo = buildQuickAddMemo(link);
+    allMemos = [memo, ...allMemos];
+    await store.upsert(memo);
+  }
+}
+
 addBtn.addEventListener('click', async () => {
   const memo = createMemo();
   allMemos = [memo, ...allMemos];
@@ -274,4 +283,5 @@ importConfirm.addEventListener('click', async () => {
 
 await refresh();
 await refreshPinnedForActiveTab();
+await consumePendingQuickAdd();
 render();

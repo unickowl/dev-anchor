@@ -13,7 +13,7 @@ export const ADAPTERS = [
   {
     id: 'omnibpm',
     label: 'OmniBPM',
-    pattern: /^https:\/\/omnibpm\.owlting\.com\/static\/index\.html#\/todo\?doc=([A-Za-z0-9]+)/,
+    pattern: /^https:\/\/omnibpm\.owlting\.com\/static\/index\.html#.*\bdoc=([A-Za-z0-9]+)/,
     extract(url) {
       const m = url.match(this.pattern);
       return m ? m[1] : null;

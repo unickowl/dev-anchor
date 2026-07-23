@@ -10,9 +10,6 @@
     if (badgeEl) return badgeEl;
     badgeEl = document.createElement('div');
     badgeEl.id = 'devanchor-badge';
-    badgeEl.addEventListener('click', () => {
-      chrome.runtime.sendMessage({ type: 'DEVANCHOR_OPEN_PANEL' });
-    });
     document.body.appendChild(badgeEl);
     return badgeEl;
   }
@@ -21,15 +18,25 @@
     const el = ensureBadge();
     if (!state || !state.recognized) {
       el.style.display = 'none';
+      el.onclick = null;
       return;
     }
     el.style.display = 'flex';
     if (state.memoIds.length > 0) {
       el.className = 'devanchor-badge devanchor-badge-match';
       el.innerHTML = `${ICON_ANCHOR}<span>${state.memoIds.length} 筆備忘錄</span>`;
+      el.onclick = () => {
+        chrome.runtime.sendMessage({ type: 'DEVANCHOR_OPEN_PANEL' });
+      };
     } else {
       el.className = 'devanchor-badge devanchor-badge-create';
       el.innerHTML = `${ICON_PLUS}<span>建立備忘錄</span>`;
+      el.onclick = () => {
+        chrome.runtime.sendMessage({
+          type: 'DEVANCHOR_REQUEST_QUICK_ADD',
+          link: { adapterId: state.adapterId, identifier: state.identifier, url: window.location.href },
+        });
+      };
     }
   }
 

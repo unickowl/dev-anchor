@@ -12,6 +12,11 @@ test('matchUrl recognizes an OmniBPM ticket url', () => {
   assert.deepEqual(result, { adapterId: 'omnibpm', identifier: 'OOO27B3A' });
 });
 
+test('matchUrl recognizes an OmniBPM ticket url under a different route', () => {
+  const result = matchUrl('https://omnibpm.owlting.com/static/index.html#/done?doc=OOO27B3A');
+  assert.deepEqual(result, { adapterId: 'omnibpm', identifier: 'OOO27B3A' });
+});
+
 test('matchUrl returns null for an unrelated url', () => {
   assert.equal(matchUrl('https://github.com/owlting/owlpay-frontend-admin/issues/9'), null);
   assert.equal(matchUrl('https://example.com'), null);

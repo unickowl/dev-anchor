@@ -3,6 +3,7 @@ import { buildIndex, matchTab } from '../shared/matching.js';
 
 const store = createMemoStore();
 let index = new Map();
+let pendingQuickAdd = null; // { tabId, link: { adapterId, identifier, url } } | null
 
 async function rebuildIndex() {
   const memos = await store.getAll();
@@ -60,6 +61,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.tab) {
       chrome.sidePanel.open({ tabId: sender.tab.id });
     }
+  }
+  if (message.type === 'DEVANCHOR_REQUEST_QUICK_ADD') {
+    if (sender.tab) {
+      pendingQuickAdd = { tabId: sender.tab.id, link: message.link };
+      chrome.sidePanel.open({ tabId: sender.tab.id });
+    }
+    return false;
+  }
+  if (message.type === 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD') {
+    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
+      if (pendingQuickAdd && tab && pendingQuickAdd.tabId === tab.id) {
+        const link = pendingQuickAdd.link;
+        pendingQuickAdd = null;
+        sendResponse(link);
+      } else {
+        sendResponse(null);
+      }
+    });
+    return true;
   }
   return false;
 });
