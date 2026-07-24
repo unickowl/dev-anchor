@@ -1,56 +1,99 @@
 # DevAnchor
 
-A Chrome extension that's a developer's memo/notepad, focused on one problem: losing track of *what a PR or ticket was about* when jumping between GitHub and OwlTing's internal ticket tracker (OmniBPM). Write a quick note, bind it to a GitHub PR and/or an OmniBPM ticket link, and whenever you land back on that page, the note automatically surfaces — no searching required.
+**Never lose track of what a PR or ticket was about.**
 
-Everything is stored locally on your machine (`chrome.storage.local`). There's no backend and no account.
+DevAnchor is a Chrome extension for developers who bounce between GitHub and an internal ticket tracker all day. Jot down a quick note, attach it to a GitHub pull request and/or a ticket link, and the next time you land on that page — today, next week, whenever — DevAnchor surfaces your note automatically. No searching, no scrolling through old comments trying to remember why a PR exists.
+
+> 📸 *Screenshot coming soon.*
+
+## Why
+
+Context-switching between a dozen open PRs and tickets means the same question comes up constantly: *"wait, what was this one about again?"* DevAnchor answers that the instant you open the tab — the relevant note is already sitting at the top of the panel, and a small badge on the page itself tells you at a glance whether there's something to read (or create).
 
 ## Features
 
-- **Native Chrome side panel** — a persistent panel docked in the browser, not a popup that closes when you click away.
-- **Auto-highlight on match** — when the active tab matches a memo's linked PR/ticket, that memo surfaces in a pinned "此頁面相關" section above the rest of the list.
-- **On-page badge** — a small tab flush to the right edge of the page itself: shows a count when there's a match, or an icon-only "quick create" affordance (hover reveals the label) when the page is recognized but has no memo yet. Fully hidden on unrelated pages.
-- **Quick-add** — one click, from either the badge or the side panel toolbar, creates a memo pre-attached to whatever page you're on. If one already exists for that link, it highlights the existing memo instead of creating a duplicate.
-- **Inline editing** — no add/edit forms. Click into a card's title or content and type; autosaves per-memo after a short pause.
-- **Status tracking** — `todo → in_progress → pending → done → archived`, with a segmented filter. Archived memos are hidden by default.
-- **Link management** — attach multiple PR/ticket links to one memo, paste an arbitrary link, one-click-attach the current page, or remove a link — with duplicate-link guards on every path.
-- **Export / Import** — export all memos to a single readable Markdown file (random per-export boundary token, not a fixed delimiter, so memo content can safely contain `---` or `##` without corrupting the file) and import it back with a before-you-commit diff preview (new / updated / unchanged, newer `updated_at` wins).
-- **Theme & locale** — follows the OS's dark/light preference and the browser's language (zh-TW / English) by default; both can be overridden from the toolbar menu, persisted, and synced live across any other open panel window.
-- **Cross-window sync** — editing in one window's panel reflects in another's via `chrome.storage.onChanged`, paused while you have an active edit in progress so it never steals focus mid-typing.
+- **Lives in Chrome's side panel** — a persistent panel docked in your browser, not a popup that vanishes the moment you click away.
+- **Auto-surfaces the right note** — land on a page that matches one of your notes, and it's pinned to the top of the list automatically, above everything else.
+- **On-page indicator** — a small tab on the edge of the page itself shows a count when there's a matching note, or an unobtrusive "create one?" prompt when the page is relevant but you haven't written anything yet. It stays out of the way and is invisible on pages that don't matter.
+- **One-click capture** — from the badge or the toolbar, create a note pre-linked to whatever page you're currently on. If a note already exists for that link, DevAnchor jumps to it instead of creating a duplicate.
+- **Just type — no forms** — click a note's title or body and start typing. It saves itself a moment after you stop, with no "Save" button anywhere.
+- **Status tracking** — move a note through `Todo → In Progress → Pending → Done → Archived`, with a filter to focus on just one stage at a time. Archived notes stay out of your way until you go looking for them.
+- **Flexible links** — one note can reference more than one PR or ticket. Add a link by pasting it, attach whatever page you're currently on with one click, or remove a link you no longer need.
+- **Backup anytime** — export every note to a single Markdown file you can read in any text editor, and import it back on another machine. Importing always shows you what's about to change (new / updated / unchanged) before touching anything.
+- **Matches your system** — dark or light theme follows your OS by default, and the interface speaks Traditional Chinese or English depending on your browser's language. Override either from the menu if you'd rather choose manually.
+- **Everything stays local** — your notes live only in your own browser (`chrome.storage.local`). No account, no server, no data ever leaves your machine except when *you* export it yourself.
 
-## Supported sites (today)
+## Supported pages
 
-- GitHub PR pages: `https://github.com/*/*/pull/*`
-- OmniBPM tickets: `https://omnibpm.owlting.com/static/index.html#...doc=<code>` (any route, not just `#/todo`)
+- **GitHub pull requests** — any `github.com/<owner>/<repo>/pull/<number>` page.
+- **OmniBPM tickets** — any ticket page at `omnibpm.owlting.com`, regardless of which view/tab you have it open on.
 
-Site recognition is built around a small internal "adapter" abstraction (`src/shared/adapters.js`) specifically so more sites (Jira, GitLab, etc.) can be added later without changing the data model or matching engine — see `docs/superpowers/specs/2026-07-23-devanchor-design.md` §10 for the plan.
+More sites (Jira, GitLab, etc.) may be added in a future update.
 
-## Installing (unpacked)
+## Getting started
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select this project's root folder.
-4. Click the DevAnchor icon in the toolbar to open the side panel.
+DevAnchor isn't (yet) on the Chrome Web Store, so it's installed as an unpacked extension:
 
-There's nothing to build — it's vanilla JS/HTML/CSS, loaded directly by the browser.
+1. Download or clone this repository.
+2. Open `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** (top-right corner).
+4. Click **Load unpacked** and select the project folder.
+5. Click the DevAnchor icon in your toolbar to open the side panel.
 
-## Development
+That's it — there's no build step. Everything loads directly.
 
-No bundler, no framework, no runtime npm dependencies. Requires Node.js 20+ only to run the test suite.
+## How to use it
+
+**Creating a note**
+- Click **+ Add** in the panel for a blank note, or **⚡ Create from this page** to start one already linked to whatever page you're on.
+- Seeing the small tab on the right edge of a GitHub PR or OmniBPM page? Click it — if it just shows an icon, that's a one-click "create a note for this" shortcut; if it shows a number, click it to jump straight to the matching note(s).
+
+**Writing**
+- Click directly into a note's title or body to edit. There's nothing to save — it happens automatically.
+- Click the collapse/expand toggle to see the full text of a longer note.
+
+**Organizing**
+- Change a note's status from its dropdown, or use the filter bar at the top to see only one status at a time.
+- Search across titles, content, and linked PR/ticket identifiers using the search box.
+- Delete a note with the trash icon that appears when you hover over its card (there's a confirmation before anything is removed).
+
+**Linking**
+- Paste any GitHub PR or OmniBPM link into a note with **+ Add link**.
+- If the page you're currently viewing matches, a one-click **⚡ This page** shortcut appears so you don't have to copy/paste it yourself.
+- Remove a link with the × that appears when you hover over its chip.
+
+**Backing up / moving to another machine**
+- Open the **⋯** menu → **Export as Markdown** to download all your notes as one file.
+- On another machine (or after reinstalling), use **⋯** → **Import from file** and pick that file. You'll see exactly what will be added or updated before anything is applied — re-importing the same file never creates duplicates.
+
+**Appearance**
+- Theme and language default to your system settings. To override either, open the **⋯** menu and pick from the Theme or Language rows.
+
+## Privacy
+
+DevAnchor doesn't collect, transmit, or sync any data anywhere. Everything you write is stored locally in your browser's own storage. The only way your notes leave your machine is if you explicitly use the Export feature yourself.
+
+## For developers
+
+Looking to modify or contribute to DevAnchor itself? See [`docs/superpowers/specs/2026-07-23-devanchor-design.md`](docs/superpowers/specs/2026-07-23-devanchor-design.md) for the design spec, or read on for a quick orientation.
+
+No bundler, no framework, no runtime npm dependencies — plain JS/HTML/CSS loaded directly by the browser. Node.js 20+ is only needed to run the test suite:
 
 ```bash
 npm test
 ```
 
-Runs the full unit test suite (`node --test`) over the pure logic modules — adapters, memo model, matching engine, storage, markdown export/import, import merge, icon sprite integrity, list filtering/sorting, debounce, and quick-add helpers. The Chrome-API-dependent glue (`background.js`, `content-badge.js`, `sidepanel.js`) has no automated tests and needs manual verification in a real browser after changes.
+This runs the unit test suite (`node --test`) over the pure logic modules — URL/site recognition, the note model, the tab-matching engine, storage, Markdown export/import, import merging, the icon sprite, list filtering/sorting, autosave debouncing, and quick-add helpers. The Chrome-API-dependent glue (`background.js`, `content-badge.js`, `sidepanel.js`) has no automated tests and needs manual verification in a real browser after changes.
 
-## Project structure
+<details>
+<summary>Project structure</summary>
 
 ```
 manifest.json
 src/
   shared/            # pure logic, used by both background and side panel
     adapters.js       # site recognition (matchUrl, getAdapter)
-    memo.js           # memo model (createMemo, updateMemo, status enum)
+    memo.js           # note model (createMemo, updateMemo, status enum)
     matching.js       # in-memory index + tab-matching (buildIndex, matchTab)
     storage.js        # chrome.storage.local wrapper (createMemoStore)
     markdown.js       # export/import (exportToMarkdown, parseMarkdown)
@@ -75,8 +118,13 @@ tests/                 # unit tests for src/shared and the sidepanel helper modu
 docs/superpowers/       # design spec and implementation plan
 ```
 
-## Design notes
+</details>
+
+<details>
+<summary>A few implementation gotchas worth knowing</summary>
 
 - **No emoji, SVG icons only** — a small internal Lucide-style sprite (`src/sidepanel/icons.js`), defined as `<symbol viewBox="...">` (never `<g>` — `<use>` only respects sizing on `viewBox`-bearing sources).
-- **Extension-page CSP**: Chrome's default `script-src 'self'` for extension pages blocks inline `<script>` blocks and inline event-handler attributes with no way to relax it. All logic lives in external `.js` files loaded via `<script type="module" src="...">` or the manifest's `content_scripts`/`service_worker` entries — never inline.
-- **Escaping**: memo-derived fields going into `innerHTML` use `escapeHtml()` for text-content positions and `escapeAttr()` (which additionally encodes `"`) for HTML-attribute positions like `href="..."` — these are not interchangeable.
+- **Extension-page CSP**: Chrome's default `script-src 'self'` for extension pages blocks inline `<script>` blocks and inline event-handler attributes, with no way to relax it. All logic lives in external `.js` files loaded via `<script type="module" src="...">` or the manifest's `content_scripts`/`service_worker` entries — never inline.
+- **Escaping**: note-derived fields going into `innerHTML` use `escapeHtml()` for text-content positions and `escapeAttr()` (which additionally encodes `"`) for HTML-attribute positions like `href="..."` — these are not interchangeable.
+
+</details>
