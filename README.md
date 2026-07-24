@@ -6,6 +6,27 @@ DevAnchor is a Chrome extension for developers who bounce between GitHub and an 
 
 > 📸 *Screenshot coming soon.*
 
+---
+
+## ⚠️ Not on the Chrome Web Store — manual install required
+
+DevAnchor isn't published anywhere. To use it, you load it directly from this source folder as an **unpacked extension**. Takes about a minute:
+
+1. **Get the code onto your machine** — download this repository as a ZIP and unzip it (or `git clone` it), and remember where the folder ends up.
+2. Open a new Chrome tab and go to **`chrome://extensions`**.
+3. Turn on **Developer mode** — the toggle is in the top-right corner of that page.
+4. Click the **Load unpacked** button that appears.
+5. In the file picker, select the **project folder itself** (the one containing `manifest.json` — not a sub-folder, and not the ZIP file).
+6. DevAnchor now shows up in your extensions list and its icon appears in the toolbar. Click the icon to open the side panel.
+
+That's it — no build step, no install script. Chrome loads the files directly from that folder.
+
+**Keeping it updated:** whenever the folder's contents change (e.g. you pull the latest code), go back to `chrome://extensions` and click the ↻ reload icon on DevAnchor's card to pick up the changes. There's no auto-update since it isn't installed from the Web Store.
+
+**If you ever want to remove it:** go to `chrome://extensions` and click **Remove** on DevAnchor's card. This deletes the extension from Chrome only — the project folder on disk is untouched.
+
+---
+
 ## Why
 
 Context-switching between a dozen open PRs and tickets means the same question comes up constantly: *"wait, what was this one about again?"* DevAnchor answers that the instant you open the tab — the relevant note is already sitting at the top of the panel, and a small badge on the page itself tells you at a glance whether there's something to read (or create).
@@ -29,18 +50,6 @@ Context-switching between a dozen open PRs and tickets means the same question c
 - **OmniBPM tickets** — any ticket page at `omnibpm.owlting.com`, regardless of which view/tab you have it open on.
 
 More sites (Jira, GitLab, etc.) may be added in a future update.
-
-## Getting started
-
-DevAnchor isn't (yet) on the Chrome Web Store, so it's installed as an unpacked extension:
-
-1. Download or clone this repository.
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode** (top-right corner).
-4. Click **Load unpacked** and select the project folder.
-5. Click the DevAnchor icon in your toolbar to open the side panel.
-
-That's it — there's no build step. Everything loads directly.
 
 ## How to use it
 
