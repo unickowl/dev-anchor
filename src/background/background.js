@@ -56,7 +56,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true; // keep the message channel open for the async response
   }
   if (message.type === 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB') {
-    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
+    // windowId comes from the caller (the side panel knows which window it's
+    // docked to via chrome.windows.getCurrent()) rather than
+    // lastFocusedWindow, which means "whichever window is OS-focused
+    // browser-wide" — the wrong scope when more than one window is open.
+    chrome.tabs.query({ active: true, windowId: message.windowId }).then(([tab]) => {
       computeStateForUrl(tab?.url).then(sendResponse);
     });
     return true;
@@ -89,7 +93,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
   if (message.type === 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD') {
-    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
+    chrome.tabs.query({ active: true, windowId: message.windowId }).then(([tab]) => {
       if (pendingQuickAdd && tab && pendingQuickAdd.tabId === tab.id) {
         const link = pendingQuickAdd.link;
         pendingQuickAdd = null;

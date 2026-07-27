@@ -27,6 +27,7 @@ const localeSelect = document.getElementById('locale-select');
 
 let allMemos = [];
 let pinnedIds = [];
+let myWindowId = null; // the window THIS side panel document is docked to
 let currentTabState = null; // last known {recognized, adapterId, identifier, memoIds, matchedMemos} for the active tab
 let currentStatusFilter = 'all';
 let isEditingLocally = false;
@@ -288,7 +289,7 @@ function renderCard(memo, { pinned = false } = {}) {
       // Re-resolve the active tab's URL fresh rather than trusting
       // currentTabState's cached adapterId/identifier, so this doesn't
       // depend on exactly when pinning state was last refreshed.
-      const activeTab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+      const activeTab = (await chrome.tabs.query({ active: true, windowId: myWindowId }))[0];
       const detected = activeTab?.url ? matchUrl(activeTab.url) : null;
       if (!detected) return;
       // Defense in depth: the button is only rendered when this wouldn't be
@@ -383,7 +384,7 @@ async function createBlankMemo(overrides = {}) {
 }
 
 async function refreshPinnedForActiveTab() {
-  const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB' });
+  const state = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_GET_STATE_FOR_ACTIVE_TAB', windowId: myWindowId });
   currentTabState = state;
   pinnedIds = state?.memoIds ?? [];
   return state;
@@ -414,7 +415,7 @@ async function applyQuickAddLink(link) {
 }
 
 async function consumePendingQuickAdd() {
-  const link = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD' });
+  const link = await chrome.runtime.sendMessage({ type: 'DEVANCHOR_CONSUME_PENDING_QUICK_ADD', windowId: myWindowId });
   if (link) {
     await applyQuickAddLink(link);
     return true;
@@ -424,7 +425,7 @@ async function consumePendingQuickAdd() {
 
 chrome.runtime.onMessage.addListener((message) => {
   if (message.type === 'DEVANCHOR_PENDING_QUICK_ADD') {
-    chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(async ([activeTab]) => {
+    chrome.tabs.query({ active: true, windowId: myWindowId }).then(async ([activeTab]) => {
       if (activeTab && activeTab.id === message.tabId) {
         await applyQuickAddLink(message.link);
       }
@@ -463,7 +464,7 @@ addBtn.addEventListener('click', () => createBlankMemo());
 quickAddBtn.addEventListener('click', async () => {
   const state = await refreshPinnedForActiveTab();
   if (state?.recognized && state.adapterId) {
-    const url = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url;
+    const url = (await chrome.tabs.query({ active: true, windowId: myWindowId }))[0]?.url;
     await applyQuickAddLink({ adapterId: state.adapterId, identifier: state.identifier, url });
   } else {
     await createBlankMemo();
@@ -561,6 +562,13 @@ importConfirm.addEventListener('click', async () => {
   pendingImportDiff = null;
   await refresh();
 });
+
+// Must resolve before anything below queries "the active tab" — every such
+// query is scoped to this window specifically (see the lastFocusedWindow
+// bug this fixes: that flag means "whichever window is OS-focused right
+// now, browser-wide," which leaked one window's tab-switch into every
+// other open window's side panel).
+myWindowId = (await chrome.windows.getCurrent()).id;
 
 await loadPreferences();
 await refresh();
