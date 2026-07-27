@@ -11,10 +11,13 @@ async function rebuildIndex() {
 }
 
 async function computeStateForUrl(url) {
-  const memos = await store.getAll();
-  const { recognized, adapterId, identifier, memoIds } = matchTab(index, url ?? '');
-  const matchedMemos = memos.filter((m) => memoIds.includes(m.id));
-  return { recognized, adapterId, identifier, memoIds, matchedMemos };
+  // Pure in-memory lookup against the prebuilt index — no storage read.
+  // (This used to also fetch and filter the full memo list into a
+  // `matchedMemos` field, but nothing anywhere actually consumed it, so
+  // every navigation/badge-load/tab-switch was paying for a full
+  // chrome.storage.local read + JSON parse for no reason. Kept `async` so
+  // existing `.then(sendResponse)` call sites don't need to change.)
+  return matchTab(index, url ?? '');
 }
 
 async function notifyTab(tabId, url) {
